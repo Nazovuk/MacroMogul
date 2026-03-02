@@ -479,18 +479,21 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
             <div className="tab-pane animate-fadeIn">
               <div className="executives-layout-summary">
                  <div className="ceo-main-card glass-card">
-                    <div className="ceo-avatar-large">
-                       <img src={world.playerProfile?.avatar || ROLES[0].avatar} alt="CEO" />
-                    </div>
-                    <div className="ceo-details">
-                       <h2 className="ceo-name">{world.playerProfile?.name || "Sarah Janssen"}</h2>
-                       <div className="ceo-title">Chief Executive Officer</div>
-                       <div className="ceo-badge">COMMANDER IN CHIEF</div>
-                       <button className="btn-cv-view" onClick={() => setSelectedExec({
+                    <div className="ceo-avatar-large" onClick={() => setSelectedExec({
                           ...ROLES[0],
                           title: world.playerProfile?.name || ROLES[0].title
-                       })}>OPEN FULL DOSSIER</button>
-                    </div>
+                       })} style={{ cursor: 'pointer' }}>
+                        <img src={world.playerProfile?.avatar || ROLES[0].avatar} alt="CEO" />
+                        <div className="view-more-hint">VIEW PROFILE</div>
+                     </div>
+                    <div className="ceo-details">
+                        <h2 className="ceo-name">{world.playerProfile?.name || "Sarah Janssen"}</h2>
+                        <div className="ceo-title">Chief Executive Officer</div>
+                        <button className="btn-cv-view" onClick={() => setSelectedExec({
+                          ...ROLES[0],
+                          title: world.playerProfile?.name || ROLES[0].title
+                       })}>VIEW PROFILE</button>
+                     </div>
                     <div className="ceo-stats-mini">
                        <div className="mini-stat">Vision: 95</div>
                        <div className="mini-stat">Strategy: 88</div>
