@@ -318,6 +318,10 @@ export const Company = defineComponent({
   currentMonthExpenses: Types.f64,
   strategicDirective: Types.ui8, // 0=None, 1=Quality, 2=Aggression, 3=Efficiency
   activePolicies: Types.ui8, // Bitmask: 1=Training, 2=Automation, 4=Benefits
+  cfoDirective: Types.ui8, // 0=None, 1=Growth, 2=Profit, 3=Reserve
+  cmoDirective: Types.ui8, // 0=None, 1=Corporate, 2=Green, 3=Aggressive
+  ctoDirective: Types.ui8, // 0=None, 1=Quality, 2=Spy, 3=Breakthrough
+  cooDirective: Types.ui8, // 0=None, 1=Expansion, 2=Maintenance, 3=Logistics
 })
 
 // ============================================================================

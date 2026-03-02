@@ -71,41 +71,105 @@
   "hq": {
     "executive_team": "Yönetim Ekibi (Merkez)",
     "recruit_desc": "İmparatorluğunuzu yönetmek için en iyi yetenekleri işe alın. Yöneticiler, uzmanlıklarına ve sadakatlerine bağlı olarak küresel operasyonlarınızı pasif olarak destekler.",
-    "signing_bonus": "İmza Bonusu",
-    "salary_monthly": "Maaş (Aylık)",
+    "signing_bonus": "İşe Giriş Bonusu",
+    "salary_monthly": "Aylık Maaş",
     "active": "AKTİF",
     "vacant": "BOŞ",
-    "fire_executive": "Yöneticiyi Kov",
+    "fire_executive": "İşten Çıkar",
     "hire_candidate": "Adayı İşe Al",
     "hired_success": "{{title}} başarıyla işe alındı.",
     "executive_let_go": "Yönetici ile yollar ayrıldı.",
-    "perk_coo": "Küresel Fabrika Verimliliğini %+5'e kadar artırır",
-    "perk_cto": "Ar-Ge hızını ve Temel Ürün Kalitesini artırır",
-    "perk_cmo": "Marka Bilinirliğini ve Müşteri Erişimini artırır",
-    "perk_cfo": "Faiz oranlarını düşürür ve kredi notunu iyileştirir",
-    "perk_chro": "Küresel Morali artırır ve eğitim maliyetlerini düşürür",
+    "perk_coo": "Operasyonel Verimlilik Bonusu",
+    "perk_cto": "Ar-Ge Hızlandırma Bonusu",
+    "perk_cmo": "Pazarlama ve Marka Bonusu",
+    "perk_cfo": "Finansal Optimizasyon Bonusu",
+    "perk_chro": "Moral ve Sadakat Bonusu",
+    "executives": {
+      "status_stable": "Stabil",
+      "status_excellent": "Mükemmel",
+      "status_critical": "Kritik",
+      "status_warning": "Uyarı",
+      "trust_index": "Yönetim Kurulu Güven Oyu (Trust Index)",
+      "board_message": "Yönetim kurulu stratejinizi ve sonuçlarınızı destekliyor. Genel gidişattan memnunlar.",
+      "annual_targets": "{{year}} Yıllık Hedefler & CEO Performans Karnesi",
+      "consecutive_failures": "Ardışık Başarısız: {{count}}/3",
+      "past_scorecards": "Geçmiş Yıllık Karneler",
+      "score": "Skor",
+      "trust": "Güven",
+      "bonus": "Bonus",
+      "dividend_policy": "Temettü Dağıtım Politikası",
+      "dividend_yield": "Temettü Verimi",
+      "no_dividend": "Temettü Yok",
+      "low_dividend": "Düşük",
+      "standard_dividend": "Standart",
+      "excessive_dividend": "Aşırı"
+    },
+    "cfo": {
+      "capital_strategy": "Sermaye ve Risk Stratejisi (CFO)",
+      "monthly_interest": "Aylık Faiz Ödemesi",
+      "credit_utilization": "Kredi Kullanım Oranı",
+      "debt_service": "Borç Servis Kapasitesi"
+    },
+    "cto": {
+      "title": "Teknoloji ve R&D Direktifleri (CTO)",
+      "top_quality": "Kalite Liderliği",
+      "espionage": "Sanayi Casusluğu",
+      "breakthrough": "Kuantum Sıçraması"
+    },
+    "coo": {
+      "title": "Operasyon ve Tedarik Direktifleri (COO)",
+      "overdrive": "Kapasite Genişlemesi",
+      "maintenance": "Önleyici Bakım",
+      "automation": "Lojistik Otomasyon Ağı"
+    },
+    "cmo": {
+      "title": "Kurumsal Medya & İtibar Savunması (CMO)",
+      "trust_campaign": "Kurumsal Güven Kampanyası",
+      "greenwashing": "Sürdürülebilirlik & Greenwashing",
+      "black_pr": "Agresif Rakip Karalama (PR)"
+    },
+    "org": {
+      "global_hq": "Küresel Genel Merkez",
+      "total_employees": "Toplam Çalışan",
+      "department_split": "Departman Dağılımı",
+      "regional_offices": "Bölge Ofisleri",
+      "hq_level": "Genel Merkez Seviyesi"
+    },
     "tabs": {
-      "executives": "YÖNETİM EKİBİ",
-      "policies": "İK POLİTİKALARI",
-      "directives": "STRATEJİK DİREKTİFLER",
-      "workforce": "İŞ GÜCÜ"
+      "overview": "Genel Bakış",
+      "board": "Yönetim Kurulu",
+      "executives": "İcra Kurulu (C-Level)",
+      "pr_csr": "Medya & PR & CSR",
+      "cto_office": "Teknoloji & Casusluk (CTO)",
+      "coo_office": "Operasyon & Tedarik (COO)",
+      "workforce": "İnsan Kaynakları",
+      "policies": "İK Politikaları",
+      "directives": "Stratejik Direktifler"
     },
     "directives": {
       "desc": "Operasyonları değiştiren üst düzey kurumsal hedefler belirleyin.",
-      "quality_focus": "Kalite Liderliği",
-      "quality_desc": "Hız yerine ürün mükemmelliğine öncelik verin.",
-      "aggression_focus": "Pazar Agresifliği",
-      "aggression_desc": "Erişimi ve marka görünürlüğünü en üst düzeye çıkarın.",
-      "efficiency_focus": "Yalın Operasyonlar",
-      "efficiency_desc": "Genel giderleri ve israfı en aza indirin.",
-      "active": "GÜNCEL ODAK"
+      "updated": "Strateji Güncellendi",
+      "quality_focus": "Kalite Odaklı",
+      "quality_desc": "Ürün kalitesini artırmaya yönelik strateji.",
+      "aggression_focus": "Agresif Genişleme",
+      "aggression_desc": "Pazar payını hızla artırmaya yönelik strateji.",
+      "efficiency_focus": "Verimlilik Odaklı",
+      "efficiency_desc": "Maliyetleri düşürmeye yönelik strateji.",
+      "active": "AKTİF"
     },
     "workforce": {
-      "morale_breakdown": "Sektörel Moral",
-      "salary_expense": "Maaş Gideri",
+      "salary_expense": "Maaş Giderleri",
       "benefits_expense": "Yan Hak Gideri",
       "training_investment": "Eğitim Yatırımı",
-      "efficiency": "İş Gücü Verimliliği"
+      "efficiency": "İş Gücü Verimliliği",
+      "global_footprint": "Küresel Ayak İzi",
+      "covering_nodes": "{{active}} / {{total}} Bölge Kapsanıyor",
+      "mfg": "Üretim",
+      "ret": "Perakende",
+      "office": "Ofis",
+      "morale_breakdown": "Moral Dağılımı (Departman)",
+      "loyalty": "Sadakat",
+      "experience": "Deneyim"
     },
     "policies": {
       "training_program": "Gelişmiş Eğitim Programı",
@@ -117,12 +181,6 @@
       "active": "AKTİF POLİTİKA",
       "activate": "ETKİNLEŞTİR",
       "updated": "Kurumsal politika güncellendi"
-    },
-    "org": {
-      "total_employees": "Toplam Çalışan",
-      "department_split": "Departman Dağılımı",
-      "regional_offices": "Bölge Ofisleri",
-      "hq_level": "Merkez Seviyesi"
     }
   },
   "app": {
@@ -154,9 +212,11 @@
     "overview": "Genel Bakış",
     "products": "Ürünler",
     "buildings": "Binalar",
-    "management": "Yönetim",
+    "management": "Yönetim Merkezi",
     "executive_dashboard": "Yönetici Paneli",
     "realtime_bi": "Gerçek zamanlı iş zekası",
+    "road": "Yol Yap",
+    "road_desc": "Bağlantı Kur",
     "all": "Hepsi",
     "farms": "Çiftlikler",
     "mines": "Madenler",
@@ -473,7 +533,10 @@
     "quality": "Kalite",
     "price": "Fiyat",
     "operational": "AKTİF",
-    "stopped": "DURDURULDU"
+    "stopped": "DURDURULDU",
+    "critical_strike": "KRİTİK GREV (DURDURULDU)",
+    "minor_strike": "DÜŞÜK ŞİDDETLİ GREV (VERİMLİLİK DÜŞTÜ)",
+    "morale_warning": "Düşük moral grev riskini artırır!"
   },
 
   "buildmenu": {
@@ -534,7 +597,7 @@
     "load_desc": "Önceki bir kaydı yükle"
   },
   "stock": {
-    "exchange_title": "Küresel Borsa",
+    "exchange_title": "Borsa",
     "portfolio_value": "Portföy Değeri",
     "total_gain": "Gerçekleşmemiş Kar/Zarar",
     "available_cash": "İşlem Hesap Bakiyesi",
@@ -626,8 +689,35 @@
   },
   "logistics": {
     "title": "Lojistik ve Tedarik Zinciri",
-    "subtitle": "Ürün akışlarını izleyin ve tedarik rotalarını optimize edin",
-    "show_flow": "AKIŞI GÖSTER"
+    "subtitle": "Ürün akışlarını izleyin ve rotaları optimize edin",
+    "show_flow": "AKIŞI GÖSTER",
+    "hide_flow": "AKIŞI GİZLE",
+    "flow_desc": "Tedarik ağınızı harita üzerinde görüntüleyin.",
+    "dashboard_title": "TEDARİK ZİNCİRİ VE ÜRETİM",
+    "total_factories": "TOPLAM FABRİKA",
+    "retail_outlets": "PERAKENDE NOKTASI",
+    "avg_efficiency": "ORT. VERİMLİLİK",
+    "monthly_output": "AYLIK ÜRETİM",
+    "units": "birim",
+    "network_overview": "Ağ Özeti",
+    "raw_materials": "Hammadde",
+    "production": "Üretim",
+    "warehouses": "Depolar",
+    "distribution": "Dağıtım",
+    "raw_materials_title": "HAMMADDE",
+    "manufacturing_title": "ÜRETİM",
+    "distribution_title": "DAĞITIM",
+    "no_raw": "Hammadde Üreticisi Yok",
+    "no_factories": "Fabrika Yok",
+    "no_retail": "Perakende Operasyonu Yok",
+    "output": "Çıktı",
+    "stock": "Stok",
+    "quality": "Kalite",
+    "efficiency": "Verimlilik",
+    "radius": "Yarıçap",
+    "idle": "Boşta",
+    "raw_materials_needed": "Gerekli Hammaddeler:",
+    "store_inventory_slots": "Mağaza Envanteri:"
   },
   "economy": {
     "city_macro": "ŞEHİR MAKRO VERİLERİ",
@@ -718,7 +808,19 @@
     "rating": "Derece",
     "threat": "Tehdit",
     "tech_alert": "KRİTİK: Rakipler {{count}} sektörde daha yüksek teknoloji seviyelerine ulaştı.",
-    "price_war_alert": "FİYAT SAVAŞI: {{product}} pazarında agresif indirimler tespit edildi!"
+    "price_war_alert": "FİYAT SAVAŞI: {{product}} pazarında agresif indirimler tespit edildi!",
+    "monitoring": "Rakip eylemleri, teknik sinyaller ve ekonomik veriler işleniyor...",
+    "management": "Yönetim",
+    "management_report": "Personel Yönetim Raporu",
+    "critical_issues": "Kritik Sorunlar",
+    "no_personnel_issues": "Kritik personel sorunu tespit edilmedi.",
+    "strike_label": "GREV",
+    "strike_desc": "Bölge {{cityId}} içindeki {{name}} binasında aktif iş bırakma",
+    "risk_label": "YÜKSEK RİSK",
+    "risk_desc": "Bölge {{cityId}} içindeki {{name}} binasında moral kritik derecede düşük",
+    "morale_label": "Moral",
+    "regional_morale": "Bölgesel Moral Dengesi",
+    "region_x": "Bölge {{id}}"
   },
   "personality": {
     "balanced": "Dengeli",
@@ -728,7 +830,8 @@
   "threat_level": {
     "low": "Düşük",
     "medium": "Orta",
-    "high": "Yüksek"
+    "high": "Yüksek",
+    "critical": "Kritik"
   },
   "notifications": {
     "investing_rd": "{{company}} Ar-Ge yeteneklerine yatırım yapıyor.",
@@ -737,7 +840,10 @@
     "defending_market": "{{company}}, {{product}} pazarındaki konumunu savunuyor.",
     "investing_process": "{{company}} Süreç Verimliliği üzerine yatırım yapıyor!",
     "started_rd": "{{company}}, {{product}} üzerine Ar-Ge başlattı.",
-    "expanded_building": "{{company}} büyüdü: Yeni {{building}} inşaatı onaylandı."
+    "expanded_building": "{{company}} büyüdü: Yeni {{building}} inşaatı onaylandı.",
+    "strike_minor": "DÜŞÜK ŞİDDETLİ GREV: {{location}} tesisindeki işçiler protesto ediyor. Verimlilik düştü, lojistik maliyetleri {{days}} gün boyunca iki katına çıktı.",
+    "strike_critical": "KRİTİK GREV: {{location}} tesisinde tam iş bırakma! Operasyonlar {{days}} gün boyunca durduruldu. Şirket itibarı zarar gördü.",
+    "strike_resolved": "GREV SONA ERDİ: {{location}} tesisindeki işçiler görevlerine geri döndü. Operasyonlar yeniden başladı."
   },
   "intelligence_reasons": {
     "obsolete_tech": "Kritik: Teknoloji eskidi, yakalamak için Ar-Ge merkezi kuruluyor",
@@ -753,6 +859,12 @@
     "price_war_title": "Fiyat Savaşı Başlatıldı",
     "price_war_content": "{{company}}, {{product}} pazarında pazar payınızı hedef alarak agresif bir fiyat kırımına girdi!",
     "pr_campaign_title": "Savunma Amaçlı PR Kampanyası",
-    "pr_campaign_content": "{{company}}, {{product}} grubundaki teknolojik gerilik söylentilerine karşı yoğun bir PR atağı başlattı."
+    "pr_campaign_content": "{{company}}, {{product}} grubundaki teknolojik gerilik söylentilerine karşı yoğun bir PR atağı başlattı.",
+    "strike_title_minor": "İşçi Huzursuzluğu Tespit Edildi",
+    "strike_content_minor": "Maaş görüşmeleri tıkandıkça {{location}} tesisinde düşük şiddetli iş aksamaları rapor ediliyor. Üretim verimliliği zarar görüyor.",
+    "strike_title_critical": "GENEL GREV İLAN EDİLDİ",
+    "strike_content_critical": "{{location}} tesisindeki tam iş bırakma eylemi tüm üretimi durdurdu. Tedarik zincirleri kesilirken yönetim krize müdahale etmeye çalışıyor.",
+    "strike_resolved_title": "İş Uyuşmazlığı Çözüldü",
+    "strike_resolved_content": "Yönetim ve işçi sendikaları arasında anlaşmaya varıldı. {{location}} tesisindeki grev resmen sona erdi ve işçiler bantlara geri dönüyor."
   }
 }

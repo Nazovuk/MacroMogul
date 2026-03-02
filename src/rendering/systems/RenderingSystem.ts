@@ -68,6 +68,7 @@ export class RenderingSystem {
   private visuals: Map<number, EntityVisual> = new Map()
   private tileSprites: Sprite[][] = []
   private tileTypes: TileType[][] = []
+  private currentCityId: number = 1
 
   private mapW: number = 40
   private mapH: number = 40
@@ -142,6 +143,16 @@ export class RenderingSystem {
     this.visuals.clear()
     this.entityLayer.removeChildren()
     this.shadowLayer.removeChildren() // Clear shadows
+  }
+
+  public setCity(cityId: number) {
+     if (this.currentCityId === cityId) return;
+     this.currentCityId = cityId;
+     
+     // Clear all entity visuals when switching cities
+     this.visuals.forEach((_, id) => this.removeEntityVisual(id));
+     this.visuals.clear();
+     this._syncedEntitiesLogged.clear();
   }
 
   // ━━━━ MAP GENERATION ━━━━
@@ -532,6 +543,13 @@ export class RenderingSystem {
 
     // Sync active entities
     for (const id of entities) {
+      // Filter by cityId
+      if (Position.cityId[id] !== this.currentCityId) {
+          // If we have a visual for an entity in another city, remove it
+          if (this.visuals.has(id)) this.removeEntityVisual(id);
+          continue;
+      }
+
       const kind = EntityType.kind[id]
       if (kind === EntityKind.City) {
         this.syncCity(id)

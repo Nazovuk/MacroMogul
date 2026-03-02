@@ -116,7 +116,12 @@ export const financialSystem = (world: GameWorld) => {
         )
       }
 
-      const dailyCost = Math.floor(monthlyCost / 30)
+      let dailyCost = Math.floor(monthlyCost / 30)
+
+      // Apply CFO Directive to overheads
+      const cfoDir = Company.cfoDirective[ownerId] || 1;
+      if (cfoDir === 2) dailyCost = Math.floor(dailyCost * 0.95); // 5% cut in Profit mode
+      if (cfoDir === 3) dailyCost = Math.floor(dailyCost * 0.85); // 15% cut in Reserve mode
 
       // Deduct from company
       if (hasComponent(world.ecsWorld, Finances, ownerId)) {
@@ -226,7 +231,12 @@ export const financialSystem = (world: GameWorld) => {
       // Credit limit adjusts with rating
       // Higher rating = more credit available (up to 2x of original)
       const ratingFactor = 0.5 + (Finances.creditRating[id] / 100) * 1.5
-      const baseCreditLimit = Company.marketCap[id] * 0.1 // 10% of market cap
+      let baseCreditLimit = Company.marketCap[id] * 0.1 // 10% of market cap
+      
+      const cfoDir = Company.cfoDirective[id] || 1;
+      if (cfoDir === 1) baseCreditLimit *= 1.5; // Growth CFO seeks 50% more base credit (Aggressive Borrowing)
+      if (cfoDir === 3) baseCreditLimit *= 0.5; // Reserve CFO slashes credit dependence
+      
       Finances.creditLimit[id] = Math.floor(Math.max(baseCreditLimit, creditLimit * ratingFactor * 0.1 + creditLimit * 0.9))
     }
   }
@@ -248,7 +258,11 @@ export const financialSystem = (world: GameWorld) => {
       // Annual dividend per share = sharePrice * dividendBps / 10000
       // Monthly = annual / 12
       const annualDividendPerShare = (sharePrice * dividendBps) / 10000
-      const monthlyPayout = Math.floor((annualDividendPerShare * shares) / 12)
+      let monthlyPayout = Math.floor((annualDividendPerShare * shares) / 12)
+
+      const cfoDir = Company.cfoDirective[id] || 1;
+      if (cfoDir === 2) monthlyPayout = Math.floor(monthlyPayout * 1.5); // Profit CFO boosts dividends by 50%
+      if (cfoDir === 1) monthlyPayout = Math.floor(monthlyPayout * 0.5); // Growth CFO cuts dividends to reinvest
 
       if (monthlyPayout > 0 && Finances.cash[id] > monthlyPayout) {
         Finances.cash[id] -= monthlyPayout
@@ -371,7 +385,11 @@ export function issueLoan(
   // Term premium (longer = higher rate)
   const termPremium = Math.floor((termMonths - 12) * 2.5) // +0.025% per month over 12
 
-  const interestRate = baseRate + creditSpread + termPremium
+  // Apply CFO Directive to loan interest rates (Growth mode accepts worse rates, Reserve tries to negotiate but rarely borrows)
+  const cfoDir = Company.cfoDirective[companyId] || 1;
+  let interestRate = baseRate + creditSpread + termPremium;
+  if (cfoDir === 1) interestRate += 50; // Pays a 0.5% premium for aggressive fast borrowing
+  if (cfoDir === 3) interestRate -= 50; // Negotiates hard, dropping rate slightly
 
   // Calculate monthly payment using amortization formula
   const monthlyRate = interestRate / 10000 / 12

@@ -54,6 +54,14 @@ export const productionSystem = (world: GameWorld) => {
       if (hasAutomation) {
          efficiencyMultiplier *= 1.20 // 20% output boost due to systematic automation
       }
+      
+      const cooDir = Company.cooDirective[companyId] || 0;
+      if (cooDir === 1) { // Overdrive
+         efficiencyMultiplier *= 1.40; // 40% more output
+      } else if (cooDir === 2) { // Maintenance
+         efficiencyMultiplier *= 0.80; // 20% less output
+      }
+
       let potentialOutput = Math.floor(capacity * (utilization / 100) * efficiencyMultiplier)
       
       if (directive === 1) { // Quality Leadership
@@ -192,7 +200,13 @@ export const productionSystem = (world: GameWorld) => {
     const upkeepReduction = Math.min(0.20, (techLevel / 1000))
     const techFactor = 1.0 - upkeepReduction
     
-    Maintenance.monthlyCost[id] = Math.floor(baseUpkeep * upkeepMultiplier * factor * techFactor)
+    // COO Directive maintenance impact
+    const cooDir = Company.cooDirective[companyId] || 0;
+    let cooFactor = 1.0;
+    if (cooDir === 1) cooFactor = 1.8; // Overdrive wears machines out (80% more maintenance)
+    if (cooDir === 2) cooFactor = 0.2; // Preventive maintenance (80% less maintenance cost)
+
+    Maintenance.monthlyCost[id] = Math.floor(baseUpkeep * upkeepMultiplier * factor * techFactor * cooFactor)
   }
   
   return world

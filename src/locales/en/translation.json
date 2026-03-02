@@ -123,7 +123,36 @@
     }
   },
   "logistics": {
-    "show_flow": "SHOW FLOW"
+    "title": "Logistics & Supply Chain",
+    "subtitle": "Monitor product flows and optimize routes",
+    "show_flow": "SHOW FLOW",
+    "hide_flow": "HIDE FLOW",
+    "flow_desc": "Toggle network flow visualization.",
+    "dashboard_title": "SUPPLY CHAIN & MANUFACTURING",
+    "total_factories": "TOTAL FACTORIES",
+    "retail_outlets": "RETAIL OUTLETS",
+    "avg_efficiency": "AVG EFFICIENCY",
+    "monthly_output": "MONTHLY OUTPUT",
+    "units": "units",
+    "network_overview": "Network Overview",
+    "raw_materials": "Raw Materials",
+    "production": "Production",
+    "warehouses": "Warehouses",
+    "distribution": "Distribution",
+    "raw_materials_title": "RAW MATERIALS",
+    "manufacturing_title": "MANUFACTURING",
+    "distribution_title": "DISTRIBUTION",
+    "no_raw": "No Raw Material Producers",
+    "no_factories": "No Factories",
+    "no_retail": "No Retail Operations",
+    "output": "Output",
+    "stock": "Stock",
+    "quality": "Quality",
+    "efficiency": "Efficiency",
+    "radius": "Radius",
+    "idle": "Idle",
+    "raw_materials_needed": "Raw Materials / Components:",
+    "store_inventory_slots": "Store Inventory Slots:"
   },
   "app": {
     "title": "MacroMogul",
@@ -157,6 +186,8 @@
     "management": "Management",
     "executive_dashboard": "Executive Dashboard",
     "realtime_bi": "Real-time business intelligence",
+    "road": "Build Road",
+    "road_desc": "Connect plots",
     "all": "All",
     "farms": "Farms",
     "mines": "Mines",
@@ -384,7 +415,10 @@
     "quality": "Quality",
     "price": "Price",
     "operational": "OPERATIONAL",
-    "stopped": "STOPPED"
+    "stopped": "STOPPED",
+    "critical_strike": "CRITICAL STRIKE (HALTED)",
+    "minor_strike": "MINOR STRIKE (REDUCED EFFICIENCY)",
+    "morale_warning": "Low morale increases strike risk!"
   },
   "world_map": {
     "title": "WORLD MAP",
@@ -417,7 +451,7 @@
     "brand_power_desc": "View your brand presence"
   },
   "stock": {
-    "exchange_title": "Stock Exchange",
+    "exchange_title": "Exchange",
     "portfolio_value": "Portfolio Value",
     "total_gain": "Total Gain/Loss",
     "available_cash": "Available Cash",
@@ -597,7 +631,19 @@
     "rating": "Rating",
     "threat": "Threat",
     "tech_alert": "CRITICAL: Competitors have reached higher tech levels in {{count}} sectors.",
-    "price_war_alert": "PRICE WAR: Ripping discounts detected in {{product}} market!"
+    "price_war_alert": "PRICE WAR: Ripping discounts detected in {{product}} market!",
+    "monitoring": "Monitoring AI pricing, debt, and expansion signals...",
+    "management": "Management",
+    "management_report": "Personnel Management Report",
+    "critical_issues": "Critical Issues",
+    "no_personnel_issues": "No critical personnel issues detected.",
+    "strike_label": "STRIKE",
+    "strike_desc": "Active walk-out at {{name}} in Region {{cityId}}",
+    "risk_label": "HIGH RISK",
+    "risk_desc": "Morale critically low at {{name}} in Region {{cityId}}",
+    "morale_label": "Morale",
+    "regional_morale": "Regional Morale Stability",
+    "region_x": "Region {{id}}"
   },
   "personality": {
     "balanced": "Balanced",
@@ -607,7 +653,8 @@
   "threat_level": {
     "low": "Low",
     "medium": "Medium",
-    "high": "High"
+    "high": "High",
+    "critical": "Critical"
   },
   "notifications": {
     "investing_rd": "{{company}} is investing in R&D capabilities.",
@@ -616,7 +663,10 @@
     "defending_market": "{{company}} is defending market position in {{product}}.",
     "investing_process": "{{company}} is investing in Process Efficiency!",
     "started_rd": "{{company}} started R&D on {{product}}.",
-    "expanded_building": "{{company}} expanded: New {{building}} construction approved."
+    "expanded_building": "{{company}} expanded: New {{building}} construction approved.",
+    "strike_minor": "MINOR STRIKE: Workers at {{location}} are protesting. Efficiency down, logistics costs doubled for {{days}} days.",
+    "strike_critical": "CRITICAL STRIKE: Total walk-out at {{location}}! Operations halted for {{days}} days. Reputation damaged.",
+    "strike_resolved": "STRIKE RESOLVED: Workers at {{location}} have returned to their posts. Operations resumed."
   },
   "intelligence_reasons": {
     "obsolete_tech": "Critical: Tech is obsolete, building R&D to catch up",
@@ -632,6 +682,12 @@
     "price_war_title": "Price War Initiated",
     "price_war_content": "{{company}} is brutally cutting prices in the {{product}} sector to halt your monopoly!",
     "pr_campaign_title": "PR Defensive Campaign",
-    "pr_campaign_content": "{{company}} is countering tech obsolescence rumors in {{product}} with an intensive PR offensive."
+    "pr_campaign_content": "{{company}} is countering tech obsolescence rumors in {{product}} with an intensive PR offensive.",
+    "strike_title_minor": "Labor Unrest Detected",
+    "strike_content_minor": "Reports of minor labor disruption at {{location}} surface as negotiations over wages stall. Production efficiency is taking a hit.",
+    "strike_title_critical": "GENERAL STRIKE DECLARED",
+    "strike_content_critical": "Total labor stoppage at {{location}} has halted all production. Executives are scrambling to handle the crisis as supply chains are severed.",
+    "strike_resolved_title": "Labor Dispute Settled",
+    "strike_resolved_content": "Agreement reached between management and labor unions. The strike at {{location}} has officially ended and workers are returning to the lines."
   }
 }

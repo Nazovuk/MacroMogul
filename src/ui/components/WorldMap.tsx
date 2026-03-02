@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { defineQuery } from 'bitecs';
 import { GameWorld } from '../../core/ecs/world';
-import { CityEconomicData, Position, Company, Building } from '../../core/ecs/components';
+import { CityEconomicData, Position, Company, Building, LogisticSupply } from '../../core/ecs/components';
 import { CITIES } from '../../core/data/cities';
 import './WorldMap.css';
 
@@ -27,6 +27,7 @@ export function WorldMap({ onClose, onSelectCity, currentCityId, world }: WorldM
   for (const bid of buildingEntities) {
     if (Company.companyId[bid] === Company.companyId[world.playerEntityId]) {
       const cityId = Position.cityId[bid];
+      if (!cityId) continue;
       if (!cityPresence.has(cityId)) cityPresence.set(cityId, { bCount: 0 });
       cityPresence.get(cityId)!.bCount++;
     }
@@ -41,6 +42,33 @@ export function WorldMap({ onClose, onSelectCity, currentCityId, world }: WorldM
         pp: CityEconomicData.purchasingPower[eid],
         sentiment: CityEconomicData.consumerSentiment[eid]
     });
+  }
+  
+  // Find active inter-city trade routes
+  const logisticsQuery = defineQuery([LogisticSupply, Position]);
+  const logisticsEntities = logisticsQuery(world.ecsWorld);
+  
+  const activeRoutes = new Set<string>(); // "cityA-cityB"
+  
+  for (const destId of logisticsEntities) {
+    const destCityId = Position.cityId[destId];
+    if (destCityId === 0) continue;
+    
+    // Check all 3 slots
+    const sources = [
+      LogisticSupply.source1Id[destId],
+      LogisticSupply.source2Id[destId],
+      LogisticSupply.source3Id[destId]
+    ].filter(sId => sId > 0);
+    
+    for (const sId of sources) {
+      const sourceCityId = Position.cityId[sId];
+      if (sourceCityId > 0 && sourceCityId !== destCityId) {
+        // Sort IDs to avoid duplicate lines for bi-directional trade (though in CapLab it's usually uni-directional)
+        const routeKey = [sourceCityId, destCityId].sort().join('-');
+        activeRoutes.add(routeKey);
+      }
+    }
   }
 
   // Calculate Global Stats
@@ -86,27 +114,70 @@ export function WorldMap({ onClose, onSelectCity, currentCityId, world }: WorldM
         <div className="world-map-visual">
           <div className="world-bg-svg"></div>
           
-          {/* Animated Trade Routes (Lines connecting current city to others) */}
+          {/* Animated Trade Routes (Lines connecting cities) */}
           <svg className="trade-routes-layer">
             <defs>
-              <linearGradient id="route-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+              <linearGradient id="potential-route-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="rgba(255, 255, 255, 0.05)" />
+                <stop offset="50%" stopColor="rgba(255, 255, 255, 0.15)" />
+                <stop offset="100%" stopColor="rgba(255, 255, 255, 0.05)" />
+              </linearGradient>
+              <linearGradient id="active-route-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="rgba(0, 217, 165, 0.1)" />
                 <stop offset="50%" stopColor="rgba(0, 217, 165, 0.8)" />
                 <stop offset="100%" stopColor="rgba(0, 217, 165, 0.1)" />
               </linearGradient>
             </defs>
+            
+            {/* Draw Potential/Inactive Routes (Only from current city to others) */}
             {CITIES.map((city) => {
               if (city.id === currentCityData.id) return null;
+              
+              // Map CITIES index to ECS cityId (index + 1)
+              const cityAId = parseInt(currentCityData.id);
+              const cityBId = parseInt(city.id);
+              const routeKey = [cityAId, cityBId].sort().join('-');
+              
+              if (activeRoutes.has(routeKey)) return null; // Draw active ones separately
+              
               return (
                 <path 
-                  key={`route-${city.id}`}
-                  className="route-path"
+                  key={`potential-${city.id}`}
+                  className="route-path potential"
                   d={`M ${currentCityData.x}% ${currentCityData.y}% Q 50% 20% ${city.x}% ${city.y}%`}
-                  stroke="url(#route-gradient)"
-                  strokeWidth="1.5"
+                  stroke="url(#potential-route-gradient)"
+                  strokeWidth="1"
                   fill="none"
-                  strokeDasharray="4 4"
+                  strokeDasharray="4 8"
                 />
+              )
+            })}
+
+            {/* Draw Active Trade Routes (All pairs that have active logistics) */}
+            {Array.from(activeRoutes).map((routeKey) => {
+              const [idA, idB] = routeKey.split('-').map(Number);
+              const cityA = CITIES[idA - 1];
+              const cityB = CITIES[idB - 1];
+              if (!cityA || !cityB) return null;
+
+              return (
+                <g key={`active-group-${routeKey}`}>
+                  <path 
+                    className="route-path active"
+                    d={`M ${cityA.x}% ${cityA.y}% Q 50% 50% ${cityB.x}% ${cityB.y}%`}
+                    stroke="url(#active-route-gradient)"
+                    strokeWidth="2.5"
+                    fill="none"
+                  />
+                  {/* Decorative pulse point moving along path */}
+                  <circle r="3" fill="#00d9a5" className="route-particle">
+                    <animateMotion 
+                      dur="3s" 
+                      repeatCount="indefinite" 
+                      path={`M ${cityA.x}% ${cityA.y}% Q 50% 50% ${cityB.x}% ${cityB.y}%`}
+                    />
+                  </circle>
+                </g>
               )
             })}
           </svg>
@@ -132,29 +203,29 @@ export function WorldMap({ onClose, onSelectCity, currentCityId, world }: WorldM
                 <div className="city-tooltip-premium">
                   <div className="tooltip-header">
                     <span className="city-name">{city.name}</span>
-                    {presence > 0 && <span className="presence-badge">MARKET PRESENCE</span>}
+                    {presence > 0 && <span className="presence-badge">{t('world_map.market_presence')}</span>}
                   </div>
                   <div className="tooltip-body">
                     <div className="stat-item">
-                      <span className="label">POPULATION</span>
+                      <span className="label">{t('world_map.population')}</span>
                       <span className="value">{popDisplay}</span>
                     </div>
                     <div className="stat-item">
-                      <span className="label">GDP</span>
+                      <span className="label">{t('world_map.gdp')}</span>
                       <span className="value">{city.gdp}</span>
                     </div>
                     <div className="stat-item">
-                      <span className="label">PURCHASING POWER</span>
+                      <span className="label">{t('world_map.purchasing_power')}</span>
                       <span className="value">{ecsData?.pp || 60}</span>
                     </div>
                     {presence > 0 && (
                       <div className="stat-item highlight">
-                        <span className="label">YOUR BUILDINGS</span>
+                        <span className="label">{t('world_map.your_buildings')}</span>
                         <span className="value">{presence}</span>
                       </div>
                     )}
                   </div>
-                  <div className="tooltip-footer">Click to establish operations</div>
+                  <div className="tooltip-footer">{t('world_map.click_expand')}</div>
                 </div>
               </div>
             )
@@ -163,11 +234,11 @@ export function WorldMap({ onClose, onSelectCity, currentCityId, world }: WorldM
 
         {/* Global Analytics Panel (Left/Right overlayed panels) */}
         <div className="analytics-panel global-stats">
-           <h3><span className="panel-icon">📊</span> {t('world_map.global_economy') || 'MACROECONOMICS'}</h3>
+           <h3><span className="panel-icon">📊</span> {t('world_map.global_economy')}</h3>
            
            <div className="analytics-card">
              <div className="stat-row">
-               <span className="stat-label">WORLD POPULATION</span>
+               <span className="stat-label">{t('world_map.world_population')}</span>
                <span className="stat-val primary">{(totalPop / 1000000000).toFixed(2)}B</span>
              </div>
              <div className="stat-bar"><div className="fill" style={{width: '75%', background: '#00d9a5'}}></div></div>
@@ -175,7 +246,7 @@ export function WorldMap({ onClose, onSelectCity, currentCityId, world }: WorldM
 
            <div className="analytics-card">
              <div className="stat-row">
-               <span className="stat-label">AVG PURCHASING POWER</span>
+               <span className="stat-label">{t('world_map.avg_purchasing_power')}</span>
                <span className="stat-val">{avgPP.toFixed(1)}</span>
              </div>
              <div className="stat-bar"><div className="fill" style={{width: `${(avgPP / 100) * 100}%`, background: '#3b82f6'}}></div></div>
@@ -183,7 +254,7 @@ export function WorldMap({ onClose, onSelectCity, currentCityId, world }: WorldM
 
            <div className="analytics-card">
              <div className="stat-row">
-               <span className="stat-label">CONSUMER SENTIMENT</span>
+               <span className="stat-label">{t('world_map.consumer_sentiment')}</span>
                <span className="stat-val">{avgSentiment.toFixed(1)}</span>
              </div>
              <div className="stat-bar"><div className="fill" style={{width: `${(avgSentiment / 100) * 100}%`, background: '#a55eea'}}></div></div>
@@ -192,7 +263,7 @@ export function WorldMap({ onClose, onSelectCity, currentCityId, world }: WorldM
         
         {/* Territory Control Panel */}
         <div className="analytics-panel territory-stats">
-           <h3><span className="panel-icon">🏢</span> MARKET DOMINANCE</h3>
+           <h3><span className="panel-icon">🏢</span> {t('world_map.market_dominance')}</h3>
            <div className="territory-list">
              {CITIES.map((city, idx) => {
                const presence = cityPresence.get(idx + 1)?.bCount || 0;
@@ -200,12 +271,12 @@ export function WorldMap({ onClose, onSelectCity, currentCityId, world }: WorldM
                return (
                  <div key={'t-'+city.id} className="territory-row">
                    <span className="city-label">{city.name}</span>
-                   <span className="presence-val">{presence} operations</span>
+                   <span className="presence-val">{presence} {t('world_map.operations')}</span>
                  </div>
                )
              })}
              {cityPresence.size === 0 && (
-               <div className="no-presence">No global operations established. Expand your empire to see data here.</div>
+               <div className="no-presence">{t('world_map.no_presence')}</div>
              )}
            </div>
         </div>

@@ -27,10 +27,91 @@ import {
   ProductBrand,
   MarketData,
   Strike,
+  Warehouse,
 } from './components'
 import { DataStore } from '../data'
 import { BuildingType } from '../data/types'
-import { macroEconomySystem, marketingSystem, productionSystem, financialSystem, retailSystem, researchSystem, logisticsSystem, economySystem, competitorSystem, managementSystem, stockMarketSystem, techSystem } from './systems'
+import { macroEconomySystem, marketingSystem, productionSystem, financialSystem, retailSystem, researchSystem, logisticsSystem, economySystem, competitorSystem, managementSystem, stockMarketSystem, techSystem, warehouseSystem, acquisitionSystem, boardObjectiveSystem, pricingSystem } from './systems'
+
+// ============================================================================
+// M&A (Merger & Acquisition) Types
+// ============================================================================
+
+export type AcquisitionStatus = 'pending' | 'accepted' | 'rejected' | 'expired' | 'blocked_antitrust';
+export type AcquisitionType = 'friendly' | 'hostile';
+
+export interface AcquisitionOffer {
+  id: string;
+  buyerEntityId: number;
+  targetEntityId: number;
+  offerType: AcquisitionType;
+  // Valuation
+  targetValuation: number;      // Calculated fair value (cents)
+  offerPrice: number;           // Actual offer price (cents) — can be above/below fair value
+  premiumPercent: number;       // % over current market cap
+  // Negotiation
+  status: AcquisitionStatus;
+  boardApprovalChance: number;  // 0-100: Probability that target board accepts
+  antitrustRisk: number;        // 0-100: Probability of regulatory block
+  // Timing
+  offerTick: number;            // When the offer was made
+  expirationTick: number;       // When the offer expires
+  // Metadata
+  buyerName: string;
+  targetName: string;
+}
+
+export interface CompletedAcquisition {
+  id: string;
+  buyerEntityId: number;
+  targetEntityId: number;
+  price: number;
+  completionTick: number;
+  buildingsTransferred: number;
+  employeesGained: number;
+}
+
+// ============================================================================
+// CEO PERFORMANCE & ANNUAL OBJECTIVES
+// ============================================================================
+
+export type ObjectiveType = 
+  | 'revenue_growth'      // Increase monthly revenue by X%
+  | 'profit_margin'       // Achieve X% net profit margin
+  | 'market_expansion'    // Operate in X cities
+  | 'building_count'      // Own at least X buildings
+  | 'employee_count'      // Employ at least X people
+  | 'debt_reduction'      // Reduce debt ratio below X%
+  | 'reputation'          // Achieve reputation >= X
+  | 'stock_price'         // Stock price >= $X
+  | 'acquisition'         // Complete X acquisitions
+  | 'rd_leadership';      // Achieve tech leadership in X products
+
+export type ObjectiveDifficulty = 'normal' | 'ambitious' | 'stretch';
+
+export interface BoardObjective {
+  id: string;
+  type: ObjectiveType;
+  title: string;
+  description: string;
+  targetValue: number;        // The number to achieve
+  currentValue: number;       // Current progress
+  startValue: number;         // Value at the start of the year
+  difficulty: ObjectiveDifficulty;
+  reward: string;             // Descriptive reward text
+  completed: boolean;
+  year: number;
+}
+
+export interface AnnualScorecard {
+  year: number;
+  objectives: BoardObjective[];
+  score: number;              // 0-100 overall grade
+  grade: 'S' | 'A' | 'B' | 'C' | 'D' | 'F';
+  trustChange: number;        // How much board trust changed
+  bonusAwarded: number;       // CEO bonus in cents
+  consecutiveFailures: number; // Track for Game Over
+}
 
 export interface GameWorld {
   ecsWorld: IWorld
@@ -51,6 +132,23 @@ export interface GameWorld {
   registeredCompanies: number[]
   portfolio: { entityId: number; shares: number; avgCostBasis: number }[]
   newsFeed: { id: string, type: 'market' | 'finance' | 'tech' | 'expansion', title: string, content: string, timestamp: number }[]
+  // M&A Engine
+  pendingAcquisitions: AcquisitionOffer[]
+  completedAcquisitions: CompletedAcquisition[]
+  // CEO Performance & Annual Objectives
+  boardObjectives: BoardObjective[]
+  annualScorecards: AnnualScorecard[]
+  consecutiveFailures: number
+  lastObjectiveYear: number
+  playerProfile?: {
+    name: string;
+    gender: string;
+    background: string;
+    avatar: string;
+    mode: 'career' | 'ceo';
+    level: number;
+    kp: number;
+  }
   components: {
     Position: typeof Position
     EntityType: typeof EntityType
@@ -76,6 +174,7 @@ export interface GameWorld {
     LogisticSupply: typeof LogisticSupply
     MarketData: typeof MarketData
     Strike: typeof Strike
+    Warehouse: typeof Warehouse
   }
 }
 
@@ -100,6 +199,12 @@ export function createGameWorld(seed: number = 12345): GameWorld {
     registeredCompanies: [],
     portfolio: [],
     newsFeed: [],
+    pendingAcquisitions: [],
+    completedAcquisitions: [],
+    boardObjectives: [],
+    annualScorecards: [],
+    consecutiveFailures: 0,
+    lastObjectiveYear: 0,
     components: {
       Position,
       EntityType,
@@ -125,6 +230,7 @@ export function createGameWorld(seed: number = 12345): GameWorld {
       LogisticSupply,
       MarketData,
       Strike,
+      Warehouse,
     },
   }
 }
@@ -154,6 +260,7 @@ export function runSystems(world: GameWorld) {
   
   // 1. Production & Distribution
   productionSystem(world)
+  warehouseSystem(world)
   logisticsSystem(world)
   
   // 2. Financial / Market Systems (reads macro interest rates)
@@ -171,6 +278,15 @@ export function runSystems(world: GameWorld) {
   managementSystem(world)
   // Update technology and handle product obsolescence
   techSystem(world)
+  
+  // 5. M&A Engine (weekly processing)
+  acquisitionSystem(world)
+  
+  // 6. CEO Performance & Annual Objectives (monthly)
+  boardObjectiveSystem(world)
+  
+  // 7. Dynamic Pricing Engine (weekly)
+  pricingSystem(world)
 }
 
 export function createCity(world: GameWorld, x: number, y: number, cityId: number, population: number = 1000000): number {
@@ -305,6 +421,11 @@ export function createBuilding(
       RetailExpertise.general[entity] = 50
   } else if (buildingData?.name.includes('R&D') || buildingData?.id === 33) {
       addComponent(world.ecsWorld, ResearchCenter, entity)
+  } else if (buildingData?.type === BuildingType.WAREHOUSE) {
+      addComponent(world.ecsWorld, Warehouse, entity)
+      Warehouse.maxStores[entity] = 8
+      Warehouse.distributionRadius[entity] = 50
+      Warehouse.bufferLevel[entity] = 0
   } else if (buildingData?.name.includes('Marketing') || buildingData?.id === 34) {
       addComponent(world.ecsWorld, MarketingOffice, entity)
   }

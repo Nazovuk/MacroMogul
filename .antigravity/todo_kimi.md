@@ -1,42 +1,24 @@
 # Kimi Görev Listesi - MacroMogul
 
-## Aktif Görevler (Yüksek Öncelik)
+## Aktif Görevler (Phase 4: Global Logistics & Trade)
 
-### 1. ECS Market Simulation - Competitor AI
+### 1. Warehouse & Retail Distribution
 **Durum:** TAMAMLANDI ✅
-**Dosyalar:** `src/core/ecs/systems/CompetitorSystem.ts`, `src/core/ecs/components.ts`  
-**Açıklama:** Rakip firmalar artık oyuncunun pazar payına ve fiyatlarına agresif tepki veriyor.
+**Dosyalar:** `src/core/ecs/systems/WarehouseSystem.ts`
+**Açıklama:** Fabrika üretimi -> Depo (Warehouse) -> Mağaza (Retail) zincirinin tam entegrasyonu. Mesafe ve nakliye maliyeti hesabı (Lojistik sistemi entegre).
 
-### 2. Financial Systems - Loans & Bonds
+### 2. World Map & Global Trade
 **Durum:** TAMAMLANDI ✅
-**Dosyalar:** `src/core/ecs/systems/FinancialSystem.ts`, `src/ui/components/FinancialDashboard.tsx`  
-**Açıklama:** Kredi çekme, geri ödeme ve kredi notu sistemleri UI ile entegre edildi.
+**Dosyalar:** `src/ui/components/WorldMap.tsx`, `src/rendering/systems/RenderingSystem.ts`
+**Açıklama:** Dünya haritasında şehirler arası seyahat ve global world state korunumu. Farklı şehirler arası lojistik maliyet artışı.
 
-### 3. Save/Load Integrity
-**Durum:** TAMAMLANDI ✅
-**Dosyalar:** `src/core/services/PersistenceService.ts`  
-**Açıklama:** Finans verilerinin (loan/bond) save sistemine dahil edildi, eklentiler ECS component eksikleri giderildi.
+### 3. Supply Chain Disruption & Strikes
+**Durum:** DEVAM EDİYOR 🚧  
+**Dosyalar:** `src/core/ecs/systems/LogisticsSystem.ts`
+**Açıklama:** Düşük moral/ücret sonucu fabrikalarda grev çıkması, grevlerin lojistik hattı kesmesi. (Lojistik sisteminde durdurma mantığı eklendi).
 
-### 4. IsometricMap Rendering
-**Durum:** TAMAMLANDI ✅
-**Dosyalar:** `src/ui/components/IsometricMap.tsx`, `src/rendering/systems/RenderingSystem.ts`
-**Açıklama:** bitECS world state izometrik rendering'e bağlandı. Şehirler ve binalar senkronize edildi.
-
-### 5. Internal Management Logic
-**Durum:** TAMAMLANDI ✅
-**Dosyalar:** `src/core/ecs/systems/ManagementSystem.ts`, `src/ui/components/HQDashboard.tsx`  
-**Açıklama:** Moral, eğitim, verimlilik ve yan haklar (benefits) mantığı implemente edildi. UI entegrasyonu (Yönetim Paneli) tamamlandı.
-
-## UI Görevleri (Orta Öncelik)
-- [x] Dashboard finansal verileri ECS'ye bağlama
-- [x] Dashboard glassmorphism iyileştirmeleri
-- [x] MainMenu.css düzenlemeleri
-- [x] i18n key'lerinin genişletilmesi
-- [x] Load Game modal'ı ekleme
-
-## Sonraki Adımlar
-- [x] IsometricMap.tsx analiz et
-- [x] ECS Entity -> Isometric Rendering köprüsünü kur
-- [x] Şehir içi bina yerleşimini görselleştir
-
-**Son Güncelleme:** 2026-02-25
+## Tamamlanan Fazlar
+✅ Phase 1: ECS Altyapısı
+✅ Phase 2: Finans (Kredi, Tahvil) ve Rakip Yapay Zeka
+✅ Phase 3: İzometrik Harita, 3D Zemin, Prosedürel Şehirler
+✅ Phase 4: Global Logistics & Trade (Core Foundation)

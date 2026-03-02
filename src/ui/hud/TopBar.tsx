@@ -5,7 +5,7 @@ import './TopBar.css';
 import { getEconomicCycle } from '../../core/ecs/systems/MacroUtils';
 import { 
   Building, Company, Finances, Stock, CityEconomicData, 
-  HumanResources, AIController 
+  HumanResources, AIController, Strike 
 } from '../../core/ecs/components';
 import { GameWorld } from '../../core/ecs/world';
 
@@ -143,6 +143,11 @@ export function TopBar({
     // Competitor count
     const aiQuery = defineQuery([AIController]);
     stats.competitorCount = aiQuery(world.ecsWorld).length;
+
+    // Active Strikes
+    const strikeQuery = defineQuery([Strike]);
+    const playerCompanyId = Company.companyId[world.playerEntityId];
+    (stats as any).activeStrikes = strikeQuery(world.ecsWorld).filter(eid => Company.companyId[eid] === playerCompanyId).length;
 
     return stats;
   }, [world, tick]);
@@ -307,6 +312,12 @@ export function TopBar({
                     <span className="metric-dot" style={{ background: '#00d9a5' }}></span>
                     {companyStats.employees} {t('stats.employees')}
                   </span>
+                  {(companyStats as any).activeStrikes > 0 && (
+                    <span className="metric strike-badge-premium">
+                      <span className="metric-dot pulse-red"></span>
+                      {(companyStats as any).activeStrikes} {t('intelligence.strike_label')}
+                    </span>
+                  )}
                 </div>
               )}
             </div>

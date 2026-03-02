@@ -171,7 +171,7 @@ export function StockTrading({ world, onClose }: StockTradingProps) {
     issueShares(world, playerStock.entityId, corporateActionAmount);
     setCorporateActionAmount(10000);
     window.dispatchEvent(new CustomEvent('notification', { 
-        detail: { message: `Issued ${corporateActionAmount.toLocaleString()} new shares to the public.`, type: 'info' } 
+        detail: { message: t('stock.issue_success', { amount: corporateActionAmount.toLocaleString() }), type: 'info' } 
     }));
   };
 
@@ -180,12 +180,12 @@ export function StockTrading({ world, onClose }: StockTradingProps) {
     const success = buybackShares(world, playerStock.entityId, corporateActionAmount);
     if (!success) {
       window.dispatchEvent(new CustomEvent('notification', { 
-          detail: { message: `Insufficient corporate cash for buyback.`, type: 'error' } 
+          detail: { message: t('stock.buyback_fail'), type: 'error' } 
       }));
     } else {
       setCorporateActionAmount(10000);
       window.dispatchEvent(new CustomEvent('notification', { 
-          detail: { message: `Bought back ${corporateActionAmount.toLocaleString()} shares from the public.`, type: 'success' } 
+          detail: { message: t('stock.buyback_success', { amount: corporateActionAmount.toLocaleString() }), type: 'success' } 
       }));
     }
   };
@@ -194,7 +194,7 @@ export function StockTrading({ world, onClose }: StockTradingProps) {
     if (!playerStock) return;
     setDividend(playerStock.entityId, dividendBps);
     window.dispatchEvent(new CustomEvent('notification', { 
-        detail: { message: `Dividend yield set to ${(dividendBps / 100).toFixed(2)}%.`, type: 'info' } 
+        detail: { message: t('stock.dividend_set', { yield: (dividendBps / 100).toFixed(2) }), type: 'info' } 
     }));
   };
 
@@ -249,7 +249,7 @@ export function StockTrading({ world, onClose }: StockTradingProps) {
             className={activeTab === 'corporate' ? 'active' : ''} 
             onClick={() => setActiveTab('corporate')}
           >
-            Corporate
+            {t('stock.corporate_tab')}
           </button>
         </div>
 
@@ -429,21 +429,21 @@ export function StockTrading({ world, onClose }: StockTradingProps) {
           {activeTab === 'corporate' && playerStock && (
             <div className="corporate-view">
               <div className="corporate-header">
-                <h3>{playerStock.symbol} - {playerStock.name} Corporate Finance</h3>
+                <h3>{playerStock.symbol} - {playerStock.name} {t('stock.corporate_finance')}</h3>
                 <div className="company-health-stats">
-                  <div className="stat"><span>Market Cap:</span> <span>{formatLargeNumber(playerStock.marketCap)}</span></div>
-                  <div className="stat"><span>Shares Out:</span> <span>{playerStock.sharesOutstanding.toLocaleString()}</span></div>
-                  <div className="stat"><span>Current Price:</span> <span>{formatPrice(playerStock.price)}</span></div>
+                  <div className="stat"><span>{t('stock.market_cap')}:</span> <span>{formatLargeNumber(playerStock.marketCap)}</span></div>
+                  <div className="stat"><span>{t('stock.shares_out')}:</span> <span>{playerStock.sharesOutstanding.toLocaleString()}</span></div>
+                  <div className="stat"><span>{t('stock.price')}:</span> <span>{formatPrice(playerStock.price)}</span></div>
                 </div>
               </div>
 
               <div className="corporate-grid">
                 <div className="corporate-card">
-                  <h4>Equity Market Actions</h4>
-                  <p className="corp-desc">Issue new shares to raise capital rapidly, or buy back outstanding shares to increase EPS and reward loyal shareholders.</p>
+                  <h4>{t('stock.equity_market_actions')}</h4>
+                  <p className="corp-desc">{t('stock.equity_desc')}</p>
                   
                   <div className="trade-input" style={{marginBottom: '16px'}}>
-                    <label>Amount of Shares</label>
+                    <label>{t('stock.shares_label')}</label>
                     <input
                       type="number"
                       value={corporateActionAmount}
@@ -454,20 +454,20 @@ export function StockTrading({ world, onClose }: StockTradingProps) {
 
                   <div className="corporate-action-row">
                     <button className="execute-trade sell" onClick={handleIssueShares}>
-                      Issue Shares (+{formatPrice(corporateActionAmount * playerStock.price)})
+                      {t('stock.issue_shares')} (+{formatPrice(corporateActionAmount * playerStock.price)})
                     </button>
                     <button className="execute-trade buy" onClick={handleBuybackShares}>
-                      Buyback Shares (-{formatPrice(corporateActionAmount * playerStock.price)})
+                      {t('stock.buyback_shares')} (-{formatPrice(corporateActionAmount * playerStock.price)})
                     </button>
                   </div>
                 </div>
 
                 <div className="corporate-card">
-                  <h4>Dividend Policy</h4>
-                  <p className="corp-desc">Set the annual dividend yield (as a percentage of share price) paid to shareholders monthly. This reduces your cash but strongly supports the share price.</p>
+                  <h4>{t('stock.dividend_policy')}</h4>
+                  <p className="corp-desc">{t('stock.dividend_desc')}</p>
                   
                   <div className="trade-input" style={{marginBottom: '16px'}}>
-                    <label>Target Yield (BPS, 100 = 1%)</label>
+                    <label>{t('stock.dividend')} (BPS, 100 = 1%)</label>
                     <input
                       type="number"
                       value={dividendBps}
@@ -476,12 +476,12 @@ export function StockTrading({ world, onClose }: StockTradingProps) {
                       max="2000"
                     />
                     <div style={{marginTop: '4px', fontSize: '0.85rem', color: '#94a3b8'}}>
-                      Current setting: {(dividendBps / 100).toFixed(2)}%
+                      {t('stock.current_position')}: {(dividendBps / 100).toFixed(2)}%
                     </div>
                   </div>
 
                   <button className="execute-trade buy" onClick={handleSetDividend} style={{width: '100%'}}>
-                    Update Dividend Policy
+                    {t('stock.update_policy')}
                   </button>
                 </div>
               </div>

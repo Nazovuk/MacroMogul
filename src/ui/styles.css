@@ -4,43 +4,48 @@
  */
 
 :root {
-  /* Primary Colors */
-  --color-primary: #e94560;
-  --color-primary-dark: #c73e54;
-  --color-primary-light: #ff6b6b;
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-serif: 'Playfair Display', serif;
+  --font-mono: 'DM Mono', monospace;
+
+  /* Primary Colors - Neon Rose */
+  --color-primary: #FF3366;
+  --color-primary-dark: #cc1a45;
+  --color-primary-light: #ff6b91;
   
-  /* Background Colors */
-  --color-bg-dark: #0f0f1e;
-  --color-bg-darker: #0a0a14;
-  --color-bg-panel: #1a1a2e;
-  --color-bg-card: #16213e;
-  --color-bg-hover: #1f2b47;
+  /* Background Colors - Monolithic Obsidian */
+  --color-bg-dark: #050608;
+  --color-bg-darker: #020203;
+  --color-bg-panel: rgba(12, 14, 18, 0.85);
+  --color-bg-card: #0c0e12;
+  --color-bg-hover: #161a22;
   
-  /* Accent Colors */
-  --color-success: #00d9a5;
-  --color-warning: #ffa502;
-  --color-danger: #ff4757;
-  --color-info: #70a1ff;
+  /* Accent Colors - High Contrast */
+  --color-success: #00FF9D;
+  --color-warning: #FFC000;
+  --color-danger: #FF3366;
+  --color-info: #00E5FF;
   
   /* Text Colors */
-  --color-text-primary: #ffffff;
-  --color-text-secondary: #a0a0a0;
-  --color-text-muted: #6c6c6c;
+  --color-text-primary: #F4F4F5;
+  --color-text-secondary: #A1A1AA;
+  --color-text-muted: #52525B;
   
-  /* Border Colors */
-  --color-border: #2d3561;
-  --color-border-light: #3d4575;
+  /* Border Colors - Sharp and Thin */
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-light: rgba(255, 255, 255, 0.15);
   
-  /* Shadows */
-  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
-  --shadow-glow: 0 0 20px rgba(233, 69, 96, 0.3);
+  /* Shadows - Deep and Atmospheric */
+  --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.7);
+  --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.9);
+  --shadow-glow: 0 0 30px rgba(255, 51, 102, 0.2);
   
   /* Gradients */
-  --gradient-primary: linear-gradient(135deg, #e94560 0%, #c73e54 100%);
-  --gradient-dark: linear-gradient(180deg, #1a1a2e 0%, #0f0f1e 100%);
-  --gradient-card: linear-gradient(145deg, #16213e 0%, #1a1a2e 100%);
+  --gradient-primary: linear-gradient(135deg, #FF3366 0%, #cc1a45 100%);
+  --gradient-dark: linear-gradient(180deg, rgba(12,14,18,0.9) 0%, rgba(5,6,8,0.98) 100%);
+  --gradient-card: linear-gradient(145deg, rgba(20,22,28,0.6) 0%, rgba(10,12,15,0.8) 100%);
   
   /* Spacing */
   --spacing-xs: 4px;
@@ -49,16 +54,16 @@
   --spacing-lg: 24px;
   --spacing-xl: 32px;
   
-  /* Border Radius */
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  /* Border Radius - Brutalist/Refined (Less rounded, more sharp) */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
   
   /* Transitions */
-  --transition-fast: 150ms ease;
-  --transition-normal: 250ms ease;
-  --transition-slow: 350ms ease;
+  --transition-fast: 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-normal: 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-slow: 500ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Global Reset */
@@ -69,12 +74,40 @@
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
-  background-color: var(--color-bg-dark);
+  font-family: var(--font-sans);
+  background-color: var(--color-bg-darker);
+  background-image: radial-gradient(circle at 50% -20%, rgba(26, 30, 40, 0.8) 0%, transparent 80%),
+                    radial-gradient(circle at -20% 120%, rgba(255, 51, 102, 0.05) 0%, transparent 60%);
+  background-attachment: fixed;
   color: var(--color-text-primary);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Cinematic Film Grain & Deep Vignette Overlay */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: 
+    radial-gradient(circle at center, transparent 30%, rgba(0,0,0,0.8) 300%),
+    url('data:image/svg+xml;utf8,<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><filter id="noiseFilter"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23noiseFilter)"/></svg>');
+  opacity: 0.12;
+  z-index: 9999;
+}
+
+/* Headings Typography */
+h1, h2, h3, h4, h5, h6, .brand， .company-name {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
+}
+
+/* Monospace specific classes */
+.data-value, .metric-value, .cash-amount, .stock-price, .digital-number {
+  font-family: var(--font-mono);
+  letter-spacing: -0.05em;
 }
 
 /* Scrollbar Styling */
@@ -147,3 +180,101 @@ body {
 .animate-float {
   animation: float 3s ease-in-out infinite;
 }
+
+/* =======================================================================
+   BOLD AESTHETIC OVERRIDES: NEO-TOKYO FINANCE / MONOLITHIC BRUTALISM
+   ======================================================================= */
+
+/* Force extremely stark background on all glass panels */
+.top-bar-glass, .bottom-toolbar .toolbar-glass, .game-dashboard, .intelligence-glass, .finance-glass, .market-glass, .hq-dashboard, .stock-trading-glass {
+  background: rgba(5,6,8,0.95) !important;
+  backdrop-filter: blur(10px) !important;
+  border-radius: 0 !important;
+  border: 1px solid rgba(255, 51, 102, 0.3) !important;
+  box-shadow: 10px 10px 0px rgba(255, 51, 102, 0.15) !important;
+}
+
+/* Sharp, brutalist navigation tabs */
+.nav-tab, .toolbar-btn, .dashboard-nav-item, .panel-btn {
+  border-radius: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  text-transform: uppercase !important;
+  font-family: var(--font-sans) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.1em !important;
+}
+
+.nav-tab:hover, .toolbar-btn:hover, .dashboard-nav-item:hover, .panel-btn:hover {
+  background: rgba(255,51,102,0.1) !important;
+  border-bottom: 2px solid var(--color-primary) !important;
+  transform: none !important;
+}
+
+/* Extreme Typography applied globally */
+h1, h2, h3, .dashboard-title {
+  font-family: var(--font-serif) !important;
+  font-weight: 900 !important;
+  text-transform: uppercase !important;
+  color: #FFFFFF !important;
+  text-shadow: 2px 2px 0px rgba(255, 51, 102, 0.3) !important;
+  letter-spacing: 0.05em !important;
+}
+
+.company-name {
+  font-family: var(--font-sans) !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  color: #FFFFFF !important;
+  letter-spacing: 0.15em !important;
+  text-shadow: 0 0 10px rgba(255, 255, 255, 0.3) !important;
+}
+
+.cash-amount, .metric-value, .stat-value, .finance-value, .value {
+  font-family: var(--font-mono) !important;
+  font-weight: 400 !important;
+  color: var(--color-success) !important;
+  text-shadow: 0 0 10px rgba(0, 255, 157, 0.4) !important;
+}
+
+.negative, .debt {
+  color: #FF3366 !important;
+  text-shadow: 0 0 10px rgba(255, 51, 102, 0.5) !important;
+}
+
+.positive {
+  color: var(--color-success) !important;
+  text-shadow: 0 0 10px rgba(0, 255, 157, 0.5) !important;
+}
+
+/* Sharp grid-breaking elements */
+.game-dashboard {
+  border-left: 8px solid var(--color-primary) !important;
+  border-bottom: 8px solid var(--color-primary) !important;
+}
+
+.premium-icon-btn {
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 1px solid var(--color-primary) !important;
+}
+
+/* Add a scanline effect over the whole app */
+body::after {
+  content: " ";
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(18, 16, 16, 0) 50%,
+    rgba(0, 0, 0, 0.25) 50%
+  );
+  background-size: 100% 4px;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.15;
+}
+

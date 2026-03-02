@@ -586,8 +586,8 @@ export function MarketDashboard({ world, onClose }: MarketDashboardProps) {
                         }`}>
                           {company.buildingCount > (playerCompany?.buildingCount || 0) * 1.5 ? '🔴' :
                            company.buildingCount > (playerCompany?.buildingCount || 0) ? '🟡' : '🟢'} {' '}
-                          {company.buildingCount > (playerCompany?.buildingCount || 0) * 1.5 ? t('market.threat_high') :
-                           company.buildingCount > (playerCompany?.buildingCount || 0) ? t('market.threat_medium') : t('market.threat_low')}
+                          {company.buildingCount > (playerCompany?.buildingCount || 0) * 1.5 ? t('intelligence.risk_high') :
+                           company.buildingCount > (playerCompany?.buildingCount || 0) ? t('intelligence.risk_medium') : t('intelligence.risk_low')}
                         </span>
                       </div>
                       <div className="competitor-stats">

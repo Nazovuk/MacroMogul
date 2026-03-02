@@ -47,7 +47,7 @@ export const macroEconomySystem = (world: GameWorld) => {
   if (!isNewDay) return world
 
   // Global Economic Cycle (shared across all cities)
-  const { phase: cyclePhase, isRecession, isBoom, oilPriceBase } = getEconomicCycle(world.tick)
+  const { phase: cyclePhase, isRecession, isBoom, oilPriceBase, isHyperGrowth, isDepression } = getEconomicCycle(world.tick)
 
   // 1. Daily Energy Market Micro-fluctuations
   if (isNewDay) {
@@ -67,79 +67,79 @@ export const macroEconomySystem = (world: GameWorld) => {
 
     for (const cityId of cities) {
       // ─── 1. Interest Rate Policy ───
-      // Central bank adjusts rates counter-cyclically:
-      // Boom → raise rates to cool economy
-      // Recession → cut rates to stimulate
       const currentRate = CityEconomicData.interestRate[cityId] || 500 // Default 5.0%
       let targetRate: number
 
-      if (isBoom) {
-        targetRate = 750 + Math.floor(Math.random() * 100) // 7.5-8.5%
+      if (isHyperGrowth) {
+        targetRate = 900 + Math.floor(Math.random() * 300) // 9.0-12.0% (Hyperinflation defense)
+      } else if (isBoom) {
+        targetRate = 600 + Math.floor(Math.random() * 200) // 6.0-8.0%
+      } else if (isDepression) {
+        targetRate = Math.floor(Math.random() * 50) // 0.0-0.5% (ZIRP)
       } else if (isRecession) {
         targetRate = 150 + Math.floor(Math.random() * 100) // 1.5-2.5%
       } else {
-        targetRate = 400 + Math.floor(Math.random() * 150) // 4.0-5.5%
+        targetRate = 350 + Math.floor(Math.random() * 150) // 3.5-5.0%
       }
 
-      // Gradual adjustment (central banks don't move fast)
-      const rateDelta = (targetRate - currentRate) * 0.15
-      CityEconomicData.interestRate[cityId] = Math.max(50, Math.min(1500,
+      // Gradual adjustment (central banks don't move fast, except in crisis)
+      const rateSpeed = isDepression ? 0.35 : 0.15; 
+      const rateDelta = (targetRate - currentRate) * rateSpeed
+      CityEconomicData.interestRate[cityId] = Math.max(0, Math.min(1800,
         Math.floor(currentRate + rateDelta)
       ))
 
       // ─── 2. Inflation Dynamics ───
-      // Higher when: boom, high employment, lots of business activity
       const unemployment = CityEconomicData.unemployment[cityId] || 6
-      const employmentFactor = Math.max(0, (100 - unemployment) / 100) // 0-1
+      const employmentFactor = Math.max(0, (100 - unemployment) / 100)
 
       let baseInflation = 200 // 2.0% baseline
-      if (isBoom) baseInflation += 150 // Demand-pull inflation
-      if (unemployment < 4) baseInflation += 100 // Wage-push inflation
-      if (isRecession) baseInflation -= 100 // Deflationary pressure
+      if (isHyperGrowth) baseInflation += 400 // Massive demand-pull
+      else if (isBoom) baseInflation += 150
+      if (unemployment < 4) baseInflation += 150 // Wage-push
+      if (isDepression) baseInflation -= 300 // Massive deflation
+      else if (isRecession) baseInflation -= 100
 
-      // Business activity adds inflation pressure
       const activityInflation = Math.floor(totalBuildings * 0.5)
-      baseInflation += Math.min(activityInflation, 100)
+      baseInflation += Math.min(activityInflation, 150)
 
       const currentInflation = CityEconomicData.inflationRate[cityId] || 200
-      CityEconomicData.inflationRate[cityId] = Math.max(0, Math.min(1500,
+      CityEconomicData.inflationRate[cityId] = Math.max(-500, Math.min(2500,
         Math.floor(currentInflation + (baseInflation - currentInflation) * 0.1)
       ))
 
       // ─── 3. Tax Policy ───
-      // Small random fluctuations (government fiscal policy)
       const currentTax = CityEconomicData.taxRate[cityId] || 20
-      if (Math.random() < 0.05) { // 5% chance of policy change per month
-        const taxChange = Math.floor(Math.random() * 5) - 2 // -2 to +2
-        CityEconomicData.taxRate[cityId] = Math.max(5, Math.min(50,
+      if (Math.random() < 0.05) { 
+        const taxChange = isDepression ? -5 : (Math.floor(Math.random() * 5) - 2)
+        CityEconomicData.taxRate[cityId] = Math.max(5, Math.min(60,
           currentTax + taxChange
         ))
       }
 
       // ─── 4. GDP Growth Rate ───
-      // Composite of employment, sentiment, and cycle
       const sentiment = CityEconomicData.consumerSentiment[cityId] || 50
-      const sentimentFactor = (sentiment - 50) / 50 // -1 to +1
+      const sentimentFactor = (sentiment - 50) / 50 
 
       const gdpGrowth = Math.floor(
-        200 + // Base 2% growth
-        (cyclePhase * 300) + // Cycle effect: ±3%
-        (sentimentFactor * 100) + // Sentiment: ±1%
-        (employmentFactor * 50) + // Employment: 0-0.5%
-        (Math.random() * 50 - 25) // Noise: ±0.25%
+        200 + // Base 2%
+        (cyclePhase * 350) + // Wave effect ±3.5%
+        (sentimentFactor * 150) + // Sentiment ±1.5%
+        (employmentFactor * 50) + 
+        (Math.random() * 60 - 30) // Noise ±0.3%
       )
 
-      CityEconomicData.gdpGrowthRate[cityId] = Math.max(-500, Math.min(800, gdpGrowth))
+      CityEconomicData.gdpGrowthRate[cityId] = Math.max(-1200, Math.min(1200, gdpGrowth))
 
       // ─── 5. Industry Demand Multiplier ───
-      // Reflects overall business environment
       const demandBase = 1.0
-      const cycleFactor = cyclePhase * 0.25 // ±25% from cycle
-      const sentimentBoost = (sentiment - 50) / 200 // ±25% from sentiment
-      const popFactor = CityEconomicData.population[cityId] > 500000 ? 0.05 : -0.05 // Big cities slightly higher demand
+      // Severe cycle factors mapped directly
+      const cycleFactor = cyclePhase * 0.35 // ±35%
+      const sentimentBoost = (sentiment - 50) / 150 // ±33% from extreme sentiment
+      const popFactor = CityEconomicData.population[cityId] > 500000 ? 0.05 : -0.05
 
       CityEconomicData.industryDemandMult[cityId] =
-        Math.max(0.4, Math.min(1.8,
+        Math.max(0.2, Math.min(2.5,
           demandBase + cycleFactor + sentimentBoost + popFactor
         ))
     }

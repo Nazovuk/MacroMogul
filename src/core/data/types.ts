@@ -115,3 +115,13 @@ export interface CompanyMetadata {
   symbol: string
   color: string
 }
+
+export interface PlayerProfile {
+  name: string;
+  gender: string;
+  background: string;
+  avatar: string;
+  mode: 'career' | 'ceo';
+  level: number;
+  kp: number;
+}

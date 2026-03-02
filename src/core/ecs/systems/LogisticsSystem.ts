@@ -107,13 +107,25 @@ export const logisticsSystem = (world: GameWorld) => {
   const cooEntities = cooQuery(world.ecsWorld);
   const cooDiscounts = new Map<number, number>(); // companyId -> discount multiplier
 
+  const compQuery = defineQuery([Company]);
+  const companies = compQuery(world.ecsWorld);
+  for (const cid of companies) {
+     const compId = Company.companyId[cid];
+     const cooDir = Company.cooDirective[compId] || 0;
+     let baseDiscount = 1.0;
+     if (cooDir === 3) baseDiscount = 0.5; // 50% discount on transport costs for Auto-Supply
+     cooDiscounts.set(compId, baseDiscount);
+  }
+
   for (const eid of cooEntities) {
     if (Executive.role[eid] === 1) { // 1 = COO
       const compId = Company.companyId[eid];
-      // Max 30% discount at 100 manufacturing expertise
       const expertise = Executive.expertiseManufacturing[eid] || 0;
       const discount = Math.max(0.7, 1.0 - (expertise / 100) * 0.30);
-      cooDiscounts.set(compId, discount);
+      
+      // Combine expertise discount with directive discount
+      const existing = cooDiscounts.get(compId) || 1.0;
+      cooDiscounts.set(compId, existing * discount);
     }
   }
 

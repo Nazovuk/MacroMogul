@@ -99,10 +99,17 @@ export const researchSystem = (world: GameWorld) => {
 
     // ─── Financial Deduction (prorated daily) ───
     const monthlyCost = BASE_RESEARCH_COSTS[tier] || BASE_RESEARCH_COSTS[4]
+    
+    // Custom CTO cost logic
+    const ctoDir = Company.ctoDirective[companyId] || 0;
+    
     if (world.tick % 30 === 0) {
       const directive = Company.strategicDirective[companyId] || 0
       let directiveCostMult = 1.0
       if (directive === 3) directiveCostMult = 0.85 // Lean Operations (15% cheaper R&D)
+      if (ctoDir === 1) directiveCostMult *= 1.5; // Top Quality = expensive
+      if (ctoDir === 3) directiveCostMult *= 2.5; // Breakthrough = wildly expensive
+      if (ctoDir === 2) directiveCostMult *= 0.5; // Espionage = cheap
 
       const dailyCost = Math.floor((monthlyCost / 30) * directiveCostMult)
       Finances.cash[companyId] -= dailyCost
@@ -133,6 +140,10 @@ export const researchSystem = (world: GameWorld) => {
     let directiveSpeedMult = 1.0
     if (directive === 1) directiveSpeedMult = 1.25 // Quality Leadership boosts R&D
     if (directive === 3) directiveSpeedMult = 0.8 // Lean operations slows R&D
+    
+    if (ctoDir === 1) directiveSpeedMult *= 1.3; // Top Quality speed boost
+    if (ctoDir === 3) directiveSpeedMult *= 2.0; // Breakthrough speed boost
+    if (ctoDir === 2) directiveSpeedMult *= 0.7; // Espionage base speed is slow
 
     const speed = baseSpeed * talentMult * spilloverMult * diminishingFactor * directiveSpeedMult
 
@@ -149,7 +160,11 @@ export const researchSystem = (world: GameWorld) => {
            const hasCTO = execQuery(world.ecsWorld).some(eid => Company.companyId[eid] === companyId && Executive.role[eid] === 2); // 2 is CTO
            
            // A strong CTO has "industry connections" to poach tech/talent
-           const espionageChance = hasCTO ? 0.08 : 0.02; // 8% per month with CTO, 2% without
+           let espionageChance = hasCTO ? 0.08 : 0.02; // 8% per month with CTO, 2% without
+           
+           if (ctoDir === 2) {
+               espionageChance = 0.40; // 40% chance if explicitly commanded (!)
+           }
            
            if (Math.random() < espionageChance) {
                // SUCCESSFUL ESPIONAGE!

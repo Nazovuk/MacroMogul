@@ -12,6 +12,9 @@ export * from './StockMarketSystem';
 export * from './TechSystem';
 export * from './WarehouseSystem';
 export * from './EventSystem';
+export * from './AcquisitionSystem';
+export * from './BoardObjectiveSystem';
+export * from './PricingSystem';
 
 // Re-export tech alert helpers from TechSystem
 export { getTechAlertsForCompany, hasTechAlert, getTechGapInfo } from './TechSystem';

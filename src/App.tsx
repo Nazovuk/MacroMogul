@@ -72,7 +72,10 @@ function App() {
   const [selectedEntityId, setSelectedEntityId] = useState<number | null>(null);
   const [roadPlacementMode, setRoadPlacementMode] = useState(false);
 
-  const startNewGame = () => {
+  const [playerProfile, setPlayerProfile] = useState<any>(null);
+
+  const startNewGame = (profile: any) => {
+    setPlayerProfile(profile);
     setGameState('scenario');
   };
 
@@ -126,8 +129,22 @@ function App() {
       });
 
       console.log(`[App] Creating Player Company...`);
-      const playerEntity = createCompany(newWorld, newWorld.cash);
+      // Adjust start cash based on mode and background
+      let finalStartCash = startCash;
+      if (playerProfile?.mode === 'career') {
+        finalStartCash = 50000; // Start with $50k in Career mode
+      }
+      if (playerProfile?.background === 'mba') {
+        finalStartCash *= 1.2;
+      }
+      
+      const playerEntity = createCompany(newWorld, finalStartCash * 100, playerProfile?.name || "Player Corp");
       newWorld.playerEntityId = playerEntity;
+      newWorld.playerProfile = {
+        ...playerProfile,
+        level: playerProfile?.mode === 'career' ? 1 : 10,
+        kp: 0
+      };
 
       console.log(`[App] Creating AI Rivals...`);
       createAICompany(newWorld, "Global Corp", 500000000); // 5M USD in cents

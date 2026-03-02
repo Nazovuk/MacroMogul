@@ -344,7 +344,7 @@ export function FirmDetailPanel({
                         gap: '4px' 
                     }}>
                         <span style={{ fontSize: '14px' }}>⚠️</span>
-                        {isCriticalStrike ? 'CRITICAL STRIKE (HALTED)' : 'MINOR STRIKE (REDUCED EFFICIENCY)'}
+                        {isCriticalStrike ? t('firm.critical_strike') : t('firm.minor_strike')}
                     </span>
                  ) : (
                     <span>{isOperational ? t('firm.operational') : t('firm.stopped')}</span>
@@ -481,7 +481,7 @@ export function FirmDetailPanel({
                 <span className="label">
                   {t('firm.morale')}
                   {(HumanResources.morale[entityId] || 50) < 30 && (
-                    <span title="Critical morale! Workers may quit or strike." style={{ marginLeft: '6px', color: '#ef4444', fontSize: '14px' }}>⚠️</span>
+                    <span title={t('firm.morale_warning')} style={{ marginLeft: '6px', color: '#ef4444', fontSize: '14px' }}>⚠️</span>
                   )}
                 </span>
                 <div className="progress-bar small">
@@ -496,7 +496,7 @@ export function FirmDetailPanel({
              {/* Turnover and Hiring Cost Estimate */}
              <div className="stat-item full-width turnover-metrics" style={{ marginTop: '10px', background: 'rgba(0,0,0,0.15)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                     <span style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase' }}>Est. Monthly Turnover</span>
+                     <span style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase' }}>{t('firm.turnover')}</span>
                      <span style={{ fontSize: '0.85rem', fontWeight: 700, color: (HumanResources.morale[entityId] || 50) < 40 ? '#ef4444' : '#f8fafc' }}>
                          {(() => {
                             const morale = HumanResources.morale[entityId] || 50;
@@ -509,7 +509,7 @@ export function FirmDetailPanel({
                      </span>
                  </div>
                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                     <span style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase' }}>Avg Replacement Cost</span>
+                     <span style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'uppercase' }}>{t('firm.replacement_cost')}</span>
                      <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#fbbf24' }}>
                          {(() => {
                              const hc = HumanResources.headcount[entityId] || 0;
@@ -544,7 +544,7 @@ export function FirmDetailPanel({
                 <span className="health-icon">
                   {healthStatus === 'excellent' ? '✨' : healthStatus === 'good' ? '✓' : healthStatus === 'fair' ? '⚠' : '🔧'}
                 </span>
-                <span className="health-label">{healthStatus.toUpperCase()}</span>
+                <span className="health-label">{t(`firm.status_${healthStatus}`).toUpperCase()}</span>
               </div>
               <div className="health-bar-large">
                 <div 

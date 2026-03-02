@@ -86,6 +86,20 @@ export const techSystem = (world: GameWorld) => {
       
       if (ownerId === world.playerEntityId) {
         console.log(`[TechSystem] 🚨 ALERT: Product ${recipeId} needs R&D! Gap: ${alertDiff} levels`)
+        
+        // Critical Alert Notification
+        if (alertDiff >= 30 && world.tick % 900 === 0) {
+          if (typeof window !== 'undefined') {
+            const pData = world.dataStore.getProduct(recipeId);
+            window.dispatchEvent(new CustomEvent('game-notification', { 
+                detail: { 
+                    message: `notifications.critical_obsolescence|{"product":"${pData?.name || recipeId}"}`, 
+                    type: 'danger', 
+                    timestamp: Date.now() 
+                } 
+            }));
+          }
+        }
       }
     }
   }

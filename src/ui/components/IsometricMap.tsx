@@ -12,6 +12,7 @@ import {
   EntityKind
 } from '../../core/ecs/components';
 import { hasComponent } from 'bitecs';
+import { CITIES } from '../../core/data/cities';
 
 interface IsometricMapProps {
   width?: number;
@@ -24,6 +25,7 @@ interface IsometricMapProps {
   roadPlacementMode?: boolean;
   onPlaced?: () => void;
   onSelectEntity?: (entityId: number | null) => void;
+  currentCityId: string;
 }
 
 export function IsometricMap({ 
@@ -36,7 +38,8 @@ export function IsometricMap({
   activeOverlay,
   roadPlacementMode = false,
   onPlaced,
-  onSelectEntity
+  onSelectEntity,
+  currentCityId
 }: IsometricMapProps) {
   // Use viewport dimensions for full-screen map coverage
   const canvasWidth = width ?? (typeof window !== 'undefined' ? window.innerWidth : 1200)
@@ -60,6 +63,8 @@ export function IsometricMap({
     roadPlacementMode,
     onPlaced,
     onSelectEntity,
+    currentCityId: CITIES.findIndex(c => c.id === currentCityId) + 1,
+    seed: CITIES.find(c => c.id === currentCityId)?.seed || 12345
   });
 
   // Tooltip Helper
@@ -94,30 +99,30 @@ export function IsometricMap({
         }}
       >
         <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: '1px' }}>
-          {bData.type}
+          {t(`buildmenu.type_${bData.type.toLowerCase()}`, { defaultValue: bData.type })}
         </div>
         <div style={{ fontSize: '18px', fontWeight: 'bold', margin: '4px 0', color: 'white' }}>
-          {bData.name}
+          {t(`buildings.${bData.name}`, { defaultValue: bData.name })}
         </div>
         
         <div className="tooltip-stats" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '10px' }}>
           <div className="stat">
-            <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.4)' }}>DURUM</div>
+            <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.4)' }}>{t('stats.status').toUpperCase()}</div>
             <div style={{ color: isOperational ? '#00d9a5' : '#ff4757', fontWeight: '600', fontSize: '13px' }}>
-              {isOperational ? 'AKTİF' : 'DURDU'}
+              {isOperational ? t('buildmenu.active_status') : t('buildmenu.idle_status')}
             </div>
           </div>
           {output > 0 && (
             <div className="stat">
-              <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.4)' }}>ÜRETİM</div>
+              <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.4)' }}>{t('stats.output').toUpperCase()}</div>
               <div style={{ color: '#fff', fontWeight: '600', fontSize: '13px' }}>
-                {output.toFixed(1)}/ay
+                {output.toFixed(1)}/{t('finance.mo')}
               </div>
             </div>
           )}
           {capacity > 0 && (
             <div className="stat" style={{ gridColumn: 'span 2' }}>
-              <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.4)' }}>STOK DOLULUK</div>
+              <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.4)' }}>{t('buildmenu.utilization_upper')}</div>
               <div className="demand-bar" style={{ height: '4px', marginTop: '4px' }}>
                 <div 
                   className="demand-fill high" 

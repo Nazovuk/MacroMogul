@@ -152,19 +152,19 @@ export function LogisticsDashboard({ world, onClose }: LogisticsDashboardProps) 
     <div key={node.id} className={`logistics-node raw-node ${selectedNode === node.id ? 'selected' : ''}`} onClick={() => setSelectedNode(node.id)}>
       <div className="node-header">
         <span className="node-icon">{node.type === BuildingType.FARM ? '🚜' : '⛏️'}</span>
-        <h4>{t(`buildings.${node.name}`, { defaultValue: node.name })}</h4>
+        <h4>{t(`buildings.${node.name}`)}</h4>
       </div>
       <div className="node-stats">
         <div className="stat">
-          <span className="label">Output</span>
-          <span className="value">{node.outputProduct ? t(`products.${node.outputProduct}`, {defaultValue: node.outputProduct}) : 'Idle'}</span>
+          <span className="label">{t('logistics.output')}</span>
+          <span className="value">{node.outputProduct ? t(`products.${node.outputProduct}`) : t('logistics.idle')}</span>
         </div>
         <div className="stat">
-          <span className="label">Stock</span>
+          <span className="label">{t('logistics.stock')}</span>
           <span className="value">{Math.floor(node.outputStock).toLocaleString()}</span>
         </div>
         <div className="stat">
-          <span className="label">Quality</span>
+          <span className="label">{t('logistics.quality')}</span>
           <span className={`value ${node.outputQuality! < 50 ? 'danger' : 'success'}`}>{node.outputQuality}%</span>
         </div>
       </div>
@@ -175,28 +175,28 @@ export function LogisticsDashboard({ world, onClose }: LogisticsDashboardProps) 
     <div key={node.id} className={`logistics-node factory-node ${selectedNode === node.id ? 'selected' : ''}`} onClick={() => setSelectedNode(node.id)}>
       <div className="node-header">
         <span className="node-icon">🏭</span>
-        <h4>{t(`buildings.${node.name}`, { defaultValue: node.name })}</h4>
+        <h4>{t(`buildings.${node.name}`)}</h4>
       </div>
       <div className="node-stats">
         <div className="stat">
-          <span className="label">Output</span>
-          <span className="value">{node.outputProduct ? t(`products.${node.outputProduct}`, {defaultValue: node.outputProduct}) : 'Idle'}</span>
+          <span className="label">{t('logistics.output')}</span>
+          <span className="value">{node.outputProduct ? t(`products.${node.outputProduct}`) : t('logistics.idle')}</span>
         </div>
         <div className="stat">
-          <span className="label">Stock</span>
+          <span className="label">{t('logistics.stock')}</span>
           <span className="value">{Math.floor(node.outputStock).toLocaleString()}</span>
         </div>
         <div className="stat">
-          <span className="label">Efficiency</span>
+          <span className="label">{t('logistics.efficiency')}</span>
           <span className={`value ${node.efficiency! < 50 ? 'danger' : 'success'}`}>{node.efficiency}%</span>
         </div>
       </div>
       {node.inputs && node.inputs.length > 0 && (
         <div className="node-inputs">
-          <div className="inputs-title">Raw Materials / Components:</div>
+          <div className="inputs-title">{t('logistics.raw_materials_needed')}</div>
           {node.inputs.map((inp, idx) => (
             <div key={idx} className="input-item">
-              <span>{t(`products.${inp.productId}`, {defaultValue: inp.productId || 'Unknown'})}</span>
+              <span>{t(`products.${inp.productId}`)}</span>
               <div className="input-bar">
                  <div className="fill" style={{ width: `${Math.min((inp.amount / 1000) * 100, 100)}%` }}></div>
               </div>
@@ -212,20 +212,20 @@ export function LogisticsDashboard({ world, onClose }: LogisticsDashboardProps) 
     <div key={node.id} className={`logistics-node retail-node ${selectedNode === node.id ? 'selected' : ''}`} onClick={() => setSelectedNode(node.id)}>
       <div className="node-header">
         <span className="node-icon">🛒</span>
-        <h4>{t(`buildings.${node.name}`, { defaultValue: node.name })}</h4>
+        <h4>{t(`buildings.${node.name}`)}</h4>
       </div>
       <div className="node-stats">
         <div className="stat">
-          <span className="label">Morale</span>
+          <span className="label">{t('firm.morale')}</span>
           <span className={`value ${node.morale! < 40 ? 'danger' : 'success'}`}>{node.morale}%</span>
         </div>
       </div>
       {node.inputs && node.inputs.length > 0 && (
         <div className="node-inputs">
-          <div className="inputs-title">Store Inventory Slots:</div>
+          <div className="inputs-title">{t('logistics.store_inventory_slots')}</div>
           {node.inputs.map((inp, idx) => (
             <div key={idx} className="input-item">
-              <span>{t(`products.${inp.productId}`, {defaultValue: inp.productId || 'Unknown'})}</span>
+              <span>{t(`products.${inp.productId}`)}</span>
               <div className="input-bar retail-bar">
                  <div className="fill" style={{ width: `${Math.min((inp.amount / 500) * 100, 100)}%` }}></div>
               </div>
@@ -241,15 +241,15 @@ export function LogisticsDashboard({ world, onClose }: LogisticsDashboardProps) 
     <div key={node.id} className={`logistics-node warehouse-node ${selectedNode === node.id ? 'selected' : ''}`} onClick={() => setSelectedNode(node.id)}>
       <div className="node-header">
         <span className="node-icon">📦</span>
-        <h4>{t(`buildings.${node.name}`, { defaultValue: node.name })}</h4>
+        <h4>{t(`buildings.${node.name}`)}</h4>
       </div>
       <div className="node-stats">
         <div className="stat">
-          <span className="label">Stock</span>
+          <span className="label">{t('logistics.stock')}</span>
           <span className="value">{Math.floor(node.outputStock).toLocaleString()}</span>
         </div>
         <div className="stat">
-          <span className="label">Radius</span>
+          <span className="label">{t('logistics.radius')}</span>
           <span className="value">{node.distributionRadius || 0}</span>
         </div>
       </div>
@@ -264,7 +264,7 @@ export function LogisticsDashboard({ world, onClose }: LogisticsDashboardProps) 
         <div className="dashboard-header">
           <div className="header-left">
             <span className="premium-icon">⚙️</span>
-            <h2>SUPPLY CHAIN & PRODUCTION</h2>
+            <h2>{t('logistics.dashboard_title')}</h2>
           </div>
           <button className="premium-icon-btn close-btn" onClick={onClose} style={{ '--btn-color': '#ef4444' } as React.CSSProperties}>
             ✕<div className="btn-glow"></div>
@@ -274,53 +274,53 @@ export function LogisticsDashboard({ world, onClose }: LogisticsDashboardProps) 
         {/* Global KPIs */}
         <div className="logistics-kpi-bar">
           <div className="kpi-card">
-            <span className="kpi-label">TOTAL FACTORIES</span>
+            <span className="kpi-label">{t('logistics.total_factories')}</span>
             <span className="kpi-value">{logisticsData.factories.length}</span>
           </div>
           <div className="kpi-card">
-            <span className="kpi-label">RETAIL OUTLETS</span>
+            <span className="kpi-label">{t('logistics.retail_outlets')}</span>
             <span className="kpi-value">{logisticsData.retail.length}</span>
           </div>
           <div className="kpi-card">
-            <span className="kpi-label">AVG EFFICIENCY</span>
+            <span className="kpi-label">{t('logistics.avg_efficiency')}</span>
             <span className={`kpi-value ${logisticsData.avgEfficiency < 50 ? 'danger' : 'success'}`}>
               {Math.round(logisticsData.avgEfficiency)}%
             </span>
           </div>
           <div className="kpi-card">
-            <span className="kpi-label">MONTHLY OUTPUT</span>
-            <span className="kpi-value highlight">{Math.floor(logisticsData.totalOutput).toLocaleString()} units</span>
+            <span className="kpi-label">{t('logistics.monthly_output')}</span>
+            <span className="kpi-value highlight">{Math.floor(logisticsData.totalOutput).toLocaleString()} {t('logistics.units')}</span>
           </div>
         </div>
         
         {/* Tabs */}
         <div className="dashboard-tabs">
           <button className={activeTab === 'overview' ? 'active' : ''} onClick={() => setActiveTab('overview')}>
-            Network Overview
+            {t('logistics.network_overview')}
           </button>
           <button className={activeTab === 'raw' ? 'active' : ''} onClick={() => setActiveTab('raw')}>
-            Raw Materials ({logisticsData.raw.length})
+            {t('logistics.raw_materials')} ({logisticsData.raw.length})
           </button>
           <button className={activeTab === 'factories' ? 'active' : ''} onClick={() => setActiveTab('factories')}>
-            Production ({logisticsData.factories.length})
+            {t('logistics.production')} ({logisticsData.factories.length})
           </button>
           <button className={activeTab === 'warehouses' ? 'active' : ''} onClick={() => setActiveTab('warehouses')}>
-            Warehouses ({logisticsData.warehouses.length})
+            {t('logistics.warehouses')} ({logisticsData.warehouses.length})
           </button>
           <button className={activeTab === 'retail' ? 'active' : ''} onClick={() => setActiveTab('retail')}>
-            Distribution ({logisticsData.retail.length})
+            {t('logistics.distribution')} ({logisticsData.retail.length})
           </button>
         </div>
 
         {/* Content Area */}
         <div className="dashboard-content">
           {activeTab === 'overview' && (
-            <div className="network-overview">
+             <div className="network-overview">
                <div className="network-flow expanded-flow">
                  <div className="network-column">
-                   <h3>RAW MATERIALS</h3>
+                   <h3>{t('logistics.raw_materials_title')}</h3>
                    <div className="node-list">
-                     {logisticsData.raw.length > 0 ? logisticsData.raw.map(renderRawNode) : <div className="empty-state">No Raw Material Producers</div>}
+                     {logisticsData.raw.length > 0 ? logisticsData.raw.map(renderRawNode) : <div className="empty-state">{t('logistics.no_raw')}</div>}
                    </div>
                  </div>
                  
@@ -332,9 +332,9 @@ export function LogisticsDashboard({ world, onClose }: LogisticsDashboardProps) 
                  </div>
 
                  <div className="network-column">
-                   <h3>MANUFACTURING</h3>
+                   <h3>{t('logistics.manufacturing_title')}</h3>
                    <div className="node-list">
-                     {logisticsData.factories.length > 0 ? logisticsData.factories.map(renderFactoryNode) : <div className="empty-state">No Factories</div>}
+                     {logisticsData.factories.length > 0 ? logisticsData.factories.map(renderFactoryNode) : <div className="empty-state">{t('logistics.no_factories')}</div>}
                    </div>
                  </div>
                  
@@ -346,11 +346,11 @@ export function LogisticsDashboard({ world, onClose }: LogisticsDashboardProps) 
                  </div>
 
                  <div className="network-column">
-                   <h3>DISTRIBUTION</h3>
+                   <h3>{t('logistics.distribution_title')}</h3>
                    <div className="node-list">
                      {logisticsData.warehouses.length > 0 && logisticsData.warehouses.map(renderWarehouseNode)}
                      {logisticsData.retail.length > 0 && logisticsData.retail.map(renderRetailNode)}
-                     {logisticsData.warehouses.length === 0 && logisticsData.retail.length === 0 && <div className="empty-state">No Retail Operations</div>}
+                     {logisticsData.warehouses.length === 0 && logisticsData.retail.length === 0 && <div className="empty-state">{t('logistics.no_retail')}</div>}
                    </div>
                  </div>
                </div>

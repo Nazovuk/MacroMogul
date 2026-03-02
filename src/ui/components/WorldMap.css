@@ -111,17 +111,25 @@
   pointer-events: none;
 }
 
-.route-path {
-  stroke-dasharray: 1000;
-  stroke-dashoffset: 1000;
-  animation: drawRoute 3s ease forwards, dash 20s linear infinite 3s;
-}
-
-@keyframes drawRoute {
+@keyframes DashOffset {
+  from { stroke-dashoffset: 20; }
   to { stroke-dashoffset: 0; }
 }
-@keyframes dash {
-  to { stroke-dashoffset: -200; }
+
+.route-path.potential {
+  stroke-dasharray: 4 8;
+  opacity: 0.3;
+  animation: DashOffset 2s linear infinite;
+}
+
+.route-path.active {
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px rgba(0, 217, 165, 0.4));
+  transition: all 0.5s ease;
+}
+
+.route-particle {
+  filter: drop-shadow(0 0 8px #00d9a5);
 }
 
 .city-node {

@@ -6,6 +6,7 @@ import './BuildMenu.css';
 interface BuildMenuProps {
   buildings: BuildingData[];
   onSelectBuilding: (building: BuildingData) => void;
+  onSelectRoad: () => void;
   onClose: () => void;
 }
 
@@ -31,6 +32,7 @@ const TYPE_ICONS: Record<string, string> = {
 // Category order - labels will be translated dynamically
 const CATEGORIES: { id: string; icon: string }[] = [
   { id: 'all',           icon: '📋' },
+  { id: 'INFRASTRUCTURE',icon: '🛣️' },
   { id: 'RESIDENTIAL',   icon: '🏠' },
   { id: 'RETAIL',        icon: '🛒' },
   { id: 'SUPERMARKET',   icon: '🛍️' },
@@ -48,7 +50,7 @@ const CATEGORIES: { id: string; icon: string }[] = [
   { id: 'BANK',          icon: '🏦' },
 ]
 
-export function BuildMenu({ buildings, onSelectBuilding, onClose }: BuildMenuProps) {
+export function BuildMenu({ buildings, onSelectBuilding, onSelectRoad, onClose }: BuildMenuProps) {
   const { t } = useTranslation();
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -59,11 +61,12 @@ export function BuildMenu({ buildings, onSelectBuilding, onClose }: BuildMenuPro
     return matchesCategory && matchesSearch;
   });
 
-  // Only show categories that actually have buildings (after search matches?)
-  // Better to keep categories stable, but maybe grey out empty ones?
-  // For now let's keep categories based on ALL buildings to rely on stability.
   const availableTypes = new Set(buildings.map(b => b.type as string))
+  availableTypes.add('INFRASTRUCTURE'); // Ensure infrastructure always available
   const visibleCategories = CATEGORIES.filter(c => c.id === 'all' || availableTypes.has(c.id))
+
+  const showRoad = (activeCategory === 'all' || activeCategory === 'INFRASTRUCTURE') &&
+                   t('menu.road').toLowerCase().includes(searchTerm.toLowerCase());
 
   return (
     <div className="build-menu-overlay" onClick={onClose}>
@@ -96,13 +99,48 @@ export function BuildMenu({ buildings, onSelectBuilding, onClose }: BuildMenuPro
                 onClick={() => setActiveCategory(cat.id)}
               >
                 <span className="cat-icon">{cat.icon}</span>
-                <span className="cat-label">{cat.id === 'all' ? t('buildings.all') : t(`buildmenu.type_${cat.id.toLowerCase()}`)}</span>
+                <span className="cat-label">{cat.id === 'all' ? t('buildings.all') : t(`buildmenu.type_${cat.id.toLowerCase()}`, { defaultValue: cat.id })}</span>
               </button>
             ))}
           </aside>
 
           <main className="building-grid-container">
             <div className="building-grid">
+              
+              {/* Road Builder Card */}
+              {showRoad && (
+                <div 
+                  className="building-card"
+                  onClick={() => onSelectRoad()}
+                >
+                  <div className="building-preview">
+                    <div className="blueprint-bg"></div>
+                    <span className="building-type-icon">🛣️</span>
+                  </div>
+                  <div className="building-info">
+                    <h3 className="building-name">{t('menu.road')}</h3>
+                    <div className="building-stats">
+                      <div className="stat-row">
+                        <span>💰 {t('stats.cost')}</span>
+                        <span className="stat-value">$10K</span>
+                      </div>
+                      <div className="stat-row">
+                        <span>⏱️ {t('stats.build_time')}</span>
+                        <span className="stat-value">Instant</span>
+                      </div>
+                      <div className="stat-row">
+                        <span>📏 {t('stats.size')}</span>
+                        <span className="stat-value">1x1</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="build-action">
+                    <span>{t('actions.build')}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Standard Buildings */}
               {filteredBuildings.map(building => (
                 <div 
                   key={building.id} 

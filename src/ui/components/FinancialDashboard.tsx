@@ -22,6 +22,7 @@ import {
   issueCorporateBond
 } from '../../core/ecs/systems/FinancialSystem';
 import './FinancialDashboard.css';
+import './HQDashboard.css';
 
 interface FinancialDashboardProps {
   world: GameWorld;
@@ -31,13 +32,29 @@ interface FinancialDashboardProps {
 
 export function FinancialDashboard({ world, onClose, onUpdate }: FinancialDashboardProps) {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<'overview' | 'loans' | 'cashflow'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'cfo_office' | 'loans' | 'cashflow'>('overview');
   const [financeSubTab, setFinanceSubTab] = useState<'loans' | 'bonds'>('loans');
+  
+  const playerCid = world.playerEntityId;
+  const cfoDirValue = playerCid ? (Company.cfoDirective[playerCid] || 1) : 1; 
+  let cfoDirective: 'growth' | 'profit' | 'reserve' = 'growth';
+  if (cfoDirValue === 2) cfoDirective = 'profit';
+  if (cfoDirValue === 3) cfoDirective = 'reserve';
+
+  const handleCfoDirective = (mode: 'growth' | 'profit' | 'reserve') => {
+    if (!playerCid) return;
+    const mapVal = { 'growth': 1, 'profit': 2, 'reserve': 3 };
+    Company.cfoDirective[playerCid] = mapVal[mode];
+    if (onUpdate) onUpdate();
+    window.dispatchEvent(new CustomEvent('notification', { 
+        detail: { message: t('finance.directive_updated', { defaultValue: 'CFO Direktifi güncellendi.' }), type: 'info' } 
+    }));
+  };
+
   const [loanAmount, setLoanAmount] = useState(1000000);
   const [bondAmount, setBondAmount] = useState(5000000);
   
   // Get live financial data from ECS
-  const playerCid = world.playerEntityId;
   const currentFinances = playerCid ? {
     rating: Finances.creditRating[playerCid] || 50,
     limit: Finances.creditLimit[playerCid] || 10000000,
@@ -208,8 +225,11 @@ export function FinancialDashboard({ world, onClose, onUpdate }: FinancialDashbo
 
   const projectedInterestRate = useMemo(() => {
     // This is a UI projection, the actual rate is calculated in issueLoan
-    return (currentFinances.interestRate + (100 + (100 - currentFinances.rating) * 14)) / 100;
-  }, [currentFinances.rating, currentFinances.interestRate]);
+    let baseRate = currentFinances.interestRate + (100 + (100 - currentFinances.rating) * 14);
+    if (cfoDirective === 'growth') baseRate += 50;
+    if (cfoDirective === 'reserve') baseRate -= 50;
+    return baseRate / 100;
+  }, [currentFinances.rating, currentFinances.interestRate, cfoDirective]);
 
   const handleTakeLoan = () => {
     if (!playerCid) return;
@@ -265,28 +285,30 @@ export function FinancialDashboard({ world, onClose, onUpdate }: FinancialDashbo
 
   return (
     <div className="financial-dashboard-overlay">
-      <div className="financial-dashboard">
-        <div className="dashboard-header">
-          <h2>📊 {t('finance.income_statement')}</h2>
-          <button 
-            className="premium-icon-btn" 
-            onClick={onClose}
-            style={{ '--btn-color': '#ef4444' } as React.CSSProperties}
-          >
-            ✕
-            <div className="btn-glow"></div>
-          </button>
+      <div className="financial-dashboard" style={{ border: '1px solid #10b981', boxShadow: '0 10px 40px rgba(16, 185, 129, 0.15), inset 0 0 20px rgba(16, 185, 129, 0.05)' }}>
+        <div className="dashboard-header hq-header-custom" style={{ borderBottomColor: 'rgba(16, 185, 129, 0.2)' }}>
+          <div className="hq-title-group">
+            <span className="hq-icon">📈</span>
+            <div>
+              <h2>{t('menu.management')} / Finans & Risk Yönetimi</h2>
+              <div className="hq-subtitle" style={{ color: '#10b981' }}>CFO Ofisi ve Sermaye Piyasaları</div>
+            </div>
+          </div>
+          <button className="premium-icon-btn close-btn" onClick={onClose} style={{ color: '#ef4444' }}>✕</button>
         </div>
 
-        <div className="dashboard-tabs">
-          <button className={activeTab === 'overview' ? 'active' : ''} onClick={() => setActiveTab('overview')}>
-            {t('menu.overview')}
+        <div className="hq-tabs-container" style={{ borderBottomColor: 'rgba(16, 185, 129, 0.2)' }}>
+          <button className={`hq-tab ${activeTab === 'overview' ? 'active' : ''}`} onClick={() => setActiveTab('overview')} style={{ ...(activeTab === 'overview' ? { color: '#10b981', borderBottomColor: '#10b981' } : {}) }}>
+            Genel Bakış
           </button>
-          <button className={activeTab === 'loans' ? 'active' : ''} onClick={() => setActiveTab('loans')}>
-            {t('finance.credit_status')}
+          <button className={`hq-tab ${activeTab === 'cfo_office' ? 'active' : ''}`} onClick={() => setActiveTab('cfo_office')} style={{ ...(activeTab === 'cfo_office' ? { color: '#10b981', borderBottomColor: '#10b981' } : {}) }}>
+            CFO Direktifleri
           </button>
-          <button className={activeTab === 'cashflow' ? 'active' : ''} onClick={() => setActiveTab('cashflow')}>
-            {t('stats.cash_flow')}
+          <button className={`hq-tab ${activeTab === 'loans' ? 'active' : ''}`} onClick={() => setActiveTab('loans')} style={{ ...(activeTab === 'loans' ? { color: '#10b981', borderBottomColor: '#10b981' } : {}) }}>
+            Kredi & Tahvil (Borçlanma)
+          </button>
+          <button className={`hq-tab ${activeTab === 'cashflow' ? 'active' : ''}`} onClick={() => setActiveTab('cashflow')} style={{ ...(activeTab === 'cashflow' ? { color: '#10b981', borderBottomColor: '#10b981' } : {}) }}>
+            Nakit Akış Tablosu (P&L)
           </button>
         </div>
 
@@ -430,6 +452,138 @@ export function FinancialDashboard({ world, onClose, onUpdate }: FinancialDashbo
             </div>
           )}
 
+          {activeTab === 'cfo_office' && (
+            <div className="tab-pane animate-fadeIn">
+              <div className="ceo-office-container glass-card" style={{ marginBottom: '24px', padding: '24px', display: 'flex', gap: '24px', border: '1px solid #10b981' }}>
+                <div className="ceo-avatar-slot" style={{ width: '150px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+                  <div className="avatar-frame" style={{ width: '120px', height: '140px', background: 'var(--color-bg-dark)', border: '2px solid #10b981', display: 'flex', justifyContent: 'center', alignItems: 'center', boxShadow: '0 0 15px rgba(16,185,129,0.3)' }}>
+                    <span style={{ fontSize: '4rem' }}>📊</span>
+                  </div>
+                  <div style={{ textAlign: 'center' }}>
+                    <h3 style={{ margin: 0, color: '#10b981', fontFamily: 'var(--font-mono)' }}>M. TAYLOR</h3>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', textTransform: 'uppercase' }}>Chief Financial Officer</div>
+                  </div>
+                </div>
+                <div className="ceo-directives" style={{ flex: 1 }}>
+                  <h3 style={{ borderBottom: '1px solid var(--color-border)', paddingBottom: '12px', marginBottom: '16px' }}>Finansal Strateji ve Direktifler (CEO Onayı)</h3>
+                  <div className="directives-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px' }}>
+                    
+                    <div 
+                      className={`directive-card ${cfoDirective === 'growth' ? 'active' : ''}`} 
+                      onClick={() => handleCfoDirective('growth')}
+                      style={{ cursor: 'pointer', padding: '16px', borderRadius: '12px', border: cfoDirective === 'growth' ? '1px solid #10b981' : '1px solid var(--color-border)', background: cfoDirective === 'growth' ? 'rgba(16,185,129,0.1)' : 'rgba(255,255,255,0.02)' }}
+                    >
+                      <div style={{ fontSize: '2rem', marginBottom: '10px' }}>🚀</div>
+                      <h4 style={{ color: cfoDirective === 'growth' ? '#10b981' : '#f1f5f9', marginBottom: '5px' }}>Agresif Büyüme & Borçlanma</h4>
+                      <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', margin: 0 }}>Yüksek borçlanma limiti, düşük faiz hassasiyeti. R-GE ve pazarlama bütçelerine tam destek.</p>
+                      {cfoDirective === 'growth' && <div style={{ marginTop: '10px', fontSize: '0.75rem', color: '#10b981', fontWeight: 'bold' }}>AKTİF DİREKTİF</div>}
+                    </div>
+
+                    <div 
+                      className={`directive-card ${cfoDirective === 'profit' ? 'active' : ''}`} 
+                      onClick={() => handleCfoDirective('profit')}
+                      style={{ cursor: 'pointer', padding: '16px', borderRadius: '12px', border: cfoDirective === 'profit' ? '1px solid #3b82f6' : '1px solid var(--color-border)', background: cfoDirective === 'profit' ? 'rgba(59,130,246,0.1)' : 'rgba(255,255,255,0.02)' }}
+                    >
+                      <div style={{ fontSize: '2rem', marginBottom: '10px' }}>💰</div>
+                      <h4 style={{ color: cfoDirective === 'profit' ? '#3b82f6' : '#f1f5f9', marginBottom: '5px' }}>Kar Optimizasyonu & Temettü</h4>
+                      <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', margin: 0 }}>Giderleri sınırla, net kar marjına odaklan. Hissedarlara düzenli kar payı dağıtımı.</p>
+                      {cfoDirective === 'profit' && <div style={{ marginTop: '10px', fontSize: '0.75rem', color: '#3b82f6', fontWeight: 'bold' }}>AKTİF DİREKTİF</div>}
+                    </div>
+
+                    <div 
+                      className={`directive-card ${cfoDirective === 'reserve' ? 'active' : ''}`} 
+                      onClick={() => handleCfoDirective('reserve')}
+                      style={{ cursor: 'pointer', padding: '16px', borderRadius: '12px', border: cfoDirective === 'reserve' ? '1px solid #ef4444' : '1px solid var(--color-border)', background: cfoDirective === 'reserve' ? 'rgba(239,68,68,0.1)' : 'rgba(255,255,255,0.02)' }}
+                    >
+                      <div style={{ fontSize: '2rem', marginBottom: '10px' }}>🛡️</div>
+                      <h4 style={{ color: cfoDirective === 'reserve' ? '#ef4444' : '#f1f5f9', marginBottom: '5px' }}>Kemer Sıkma & Tasarruf</h4>
+                      <p style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)', margin: 0 }}>Yeni kredi alımını durdur, borçları erken öde. Personel ve operasyon bütçelerini %20 kıs.</p>
+                      {cfoDirective === 'reserve' && <div style={{ marginTop: '10px', fontSize: '0.75rem', color: '#ef4444', fontWeight: 'bold' }}>AKTİF DİREKTİF</div>}
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+
+              {/* CFO Analytics Effect Box */}
+              <div className="glass-card" style={{ padding: '24px', marginBottom: '24px', borderLeft: cfoDirective === 'growth' ? '4px solid #10b981' : cfoDirective === 'profit' ? '4px solid #3b82f6' : '4px solid #ef4444' }}>
+                <h3 style={{ margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span>⚙️</span> Direktif Piyasaya Etki Analizi
+                </h3>
+                <div style={{ display: 'flex', gap: '32px' }}>
+                  <div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>Kredi Limiti Çarpanı</div>
+                    <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: cfoDirective === 'growth' ? '#10b981' : cfoDirective === 'reserve' ? '#ef4444' : '#f1f5f9' }}>
+                      {cfoDirective === 'growth' ? '1.50x' : cfoDirective === 'reserve' ? '0.50x' : '1.00x'}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>Operasyonel Tasarruf</div>
+                    <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: cfoDirective === 'profit' || cfoDirective === 'reserve' ? '#3b82f6' : '#f1f5f9' }}>
+                      {cfoDirective === 'reserve' ? '%15 İndirim' : cfoDirective === 'profit' ? '%5 İndirim' : 'Yok'}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>Temettü Çarpanı</div>
+                    <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: cfoDirective === 'profit' ? '#3b82f6' : cfoDirective === 'growth' ? '#ef4444' : '#f1f5f9' }}>
+                      {cfoDirective === 'profit' ? '1.50x' : cfoDirective === 'growth' ? '0.50x' : '1.00x'}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>Kredi Faiz Primi</div>
+                    <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: cfoDirective === 'growth' ? '#ef4444' : cfoDirective === 'reserve' ? '#10b981' : '#f1f5f9' }}>
+                      {cfoDirective === 'growth' ? '+0.50%' : cfoDirective === 'reserve' ? '-0.50%' : '0.00%'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="glass-card" style={{ padding: '24px' }}>
+                <div style={{ borderBottom: '1px solid var(--color-border)', paddingBottom: '12px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h3 style={{ margin: 0 }}>Departman Bütçe Onayları</h3>
+                  <button style={{ padding: '6px 12px', background: '#10b981', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Tüm Bütçeleri Onayla</button>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                  
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', borderLeft: '3px solid #f59e0b' }}>
+                    <div>
+                      <div style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>R-GE Departmanı (CTO)</div>
+                      <div style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginTop: '4px' }}>Yeni nesil çip tasarımı araştırma fonu</div>
+                    </div>
+                    <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '20px' }}>
+                      <div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>Talep Edilen:</div>
+                        <div style={{ color: '#f1f5f9', fontWeight: 'bold' }}>$2,500,000</div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '10px' }}>
+                        <button style={{ background: 'rgba(16,185,129,0.1)', color: '#10b981', border: '1px solid #10b981', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}>Onayla</button>
+                        <button style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid #ef4444', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}>Reddet</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', borderLeft: '3px solid #3b82f6' }}>
+                    <div>
+                      <div style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>Pazarlama Departmanı (CMO)</div>
+                      <div style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginTop: '4px' }}>Global Marka Bilinirliği Kampanyası</div>
+                    </div>
+                    <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '20px' }}>
+                      <div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>Talep Edilen:</div>
+                        <div style={{ color: '#f1f5f9', fontWeight: 'bold' }}>$1,200,000</div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '10px' }}>
+                        <button style={{ background: 'rgba(16,185,129,0.1)', color: '#10b981', border: '1px solid #10b981', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}>Onayla</button>
+                        <button style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid #ef4444', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}>Reddet</button>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          )}
+
           {activeTab === 'loans' && (
             <div className="loans-tab animate-fadeIn">
               <div className="sub-tabs" style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
@@ -438,14 +592,14 @@ export function FinancialDashboard({ world, onClose, onUpdate }: FinancialDashbo
                   onClick={() => setFinanceSubTab('loans')}
                   style={{ padding: '8px 16px', background: financeSubTab === 'loans' ? 'rgba(0, d9, 165, 0.2)' : 'rgba(255,255,255,0.05)', border: financeSubTab === 'loans' ? '1px solid #00d9a5' : '1px solid transparent', borderRadius: '8px', color: financeSubTab === 'loans' ? '#00d9a5' : '#f1f5f9', cursor: 'pointer' }}
                 >
-                  Bank Loans
+                  {t('finance.bank_loans')}
                 </button>
                 <button 
                   className={`sub-tab-btn ${financeSubTab === 'bonds' ? 'active' : ''}`}
                   onClick={() => setFinanceSubTab('bonds')}
                   style={{ padding: '8px 16px', background: financeSubTab === 'bonds' ? 'rgba(0, d9, 165, 0.2)' : 'rgba(255,255,255,0.05)', border: financeSubTab === 'bonds' ? '1px solid #00d9a5' : '1px solid transparent', borderRadius: '8px', color: financeSubTab === 'bonds' ? '#00d9a5' : '#f1f5f9', cursor: 'pointer' }}
                 >
-                  Corporate Bonds
+                  {t('finance.corporate_bonds')}
                 </button>
               </div>
 
@@ -474,7 +628,7 @@ export function FinancialDashboard({ world, onClose, onUpdate }: FinancialDashbo
                       <p>{t('finance.loan_term')}: 24 {t('finance.months')}</p>
                     </div>
                     <button className="take-loan-btn" onClick={handleTakeLoan} disabled={maxLoanAmount <= 0 || currentFinances.rating < 30}>
-                      {maxLoanAmount <= 0 ? "Credit Limit Reached" : t('finance.take_loan')}
+                      {maxLoanAmount <= 0 ? t('finance.limit_reached') : t('finance.take_loan')}
                     </button>
                   </div>
 
@@ -529,7 +683,7 @@ export function FinancialDashboard({ world, onClose, onUpdate }: FinancialDashbo
                       <p>Maturity: 60 Months (5 Years) — Principal repaid at end</p>
                     </div>
                     <button className="take-loan-btn" onClick={handleIssueBond} disabled={currentFinances.rating < 60 || maxBondAmount <= 0}>
-                      {currentFinances.rating < 60 ? "Credit Rating Too Low (Req: 60+)" : maxBondAmount <= 0 ? "Debt Limit Reached" : "Issue Corporate Bonds"}
+                      {currentFinances.rating < 60 ? t('finance.bond_rejected') : maxBondAmount <= 0 ? t('finance.limit_reached') : t('finance.corporate_bonds')}
                     </button>
                   </div>
 
@@ -546,7 +700,7 @@ export function FinancialDashboard({ world, onClose, onUpdate }: FinancialDashbo
                             <div style={{ fontSize: '0.8rem', opacity: 0.6 }}>{bond.monthsRemaining} Months to Maturity</div>
                           </div>
                           <div className="bond-status" style={{ fontSize: '0.8rem', color: '#8b5cf6', background: 'rgba(139,92,246,0.1)', padding: '4px 8px', borderRadius: '4px' }}>
-                            Interest Only
+                            {t('finance.interest_only')}
                           </div>
                         </div>
                       ))

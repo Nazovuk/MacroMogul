@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next';
 import '../styles.css';
 import './MainMenu.css';
 import { LoadGameModal } from './LoadGameModal';
+import { CharacterCreation, PlayerProfile } from './CharacterCreation';
 
 interface MainMenuProps {
-  onNewGame: () => void;
+  onNewGame: (profile: PlayerProfile) => void;
   onLoadGame: (slotName: string) => void;
   onSettings: () => void;
   onExit: () => void;
@@ -28,6 +29,7 @@ export function MainMenu({ onNewGame, onLoadGame, onSettings, onExit }: MainMenu
   const { t, i18n } = useTranslation();
   const [hoveredButton, setHoveredButton] = useState<string | null>(null);
   const [showLoadGame, setShowLoadGame] = useState(false);
+  const [showCharCreation, setShowCharCreation] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const particlesRef = useRef<Particle[]>([]);
   const mouseRef = useRef({ x: 0, y: 0 });
@@ -248,7 +250,7 @@ export function MainMenu({ onNewGame, onLoadGame, onSettings, onExit }: MainMenu
             label={t('menu.new_game')}
             description={t('menu.new_game_desc')}
             icon="🚀"
-            onClick={onNewGame}
+            onClick={() => setShowCharCreation(true)}
             isHovered={hoveredButton === 'new'}
             onHover={() => setHoveredButton('new')}
             onLeave={() => setHoveredButton(null)}
@@ -290,11 +292,11 @@ export function MainMenu({ onNewGame, onLoadGame, onSettings, onExit }: MainMenu
         <div className="version-info">
           <span>v1.0.0</span>
           <span className="divider">|</span>
-          <span>BTO Edition</span>
+          <span>{t('app.edition')}</span>
           <span className="divider">|</span>
-          <span>ECS Architecture</span>
+          <span>{t('app.architecture')}</span>
           <span className="divider">|</span>
-          <span>Open i18n Sync</span>
+          <span>{t('app.i18n')}</span>
         </div>
       </div>
       
@@ -305,6 +307,17 @@ export function MainMenu({ onNewGame, onLoadGame, onSettings, onExit }: MainMenu
             onLoadGame(slotName);
           }}
           onClose={() => setShowLoadGame(false)} 
+        />
+      )}
+
+      {showCharCreation && (
+        <CharacterCreation 
+          onComplete={(profile: PlayerProfile) => {
+            console.log('Player Profile Created:', profile);
+            setShowCharCreation(false);
+            onNewGame(profile);
+          }}
+          onCancel={() => setShowCharCreation(false)}
         />
       )}
     </div>

@@ -15,8 +15,8 @@ import {
   Executive,
   ExecutiveRole,
   ManagementUnit,
-  BrandLoyalty,
-  Strike
+  Strike,
+  ProductBrand
 } from '../components'
 import { GameWorld } from '../world'
 
@@ -95,34 +95,59 @@ export const managementSystem = (world: GameWorld) => {
     const wageRatio = totalComp / marketWage
     const benefitBonus = Math.min(20, (benefits / (salary || 1)) * 100)
     
+    // Dynamic Morale Factors
+    let moraleChange = 0;
+    
+    // 1. Wage satisfaction (Exponential impact on low end)
+    if (wageRatio < 0.75) moraleChange -= 2;
+    else if (wageRatio > 1.25) moraleChange += 1;
+    
+    // 2. Training intensity (Being forced to learn too fast is stressful)
+    const spendPerHead = headcount > 0 ? trainingBudget / headcount : 0;
+    if (spendPerHead > 50000) moraleChange -= 1; // High training pressure
+    
+    // 3. Automation insecurity
+    if (hasAutomation) moraleChange -= 1;
+    
+    // 4. Executive presence (Passive morale drain/boost from HQ leadership)
+    const chroEffect = getExecutiveBonus(world, ownerId, ExecutiveRole.CHRO);
+    if (chroEffect > 0) moraleChange += 1;
+
     let targetMorale = 50
     if (wageRatio > 1.0) targetMorale = 50 + (wageRatio - 1.0) * 50 + benefitBonus
     else targetMorale = 50 * wageRatio + (benefitBonus / 2)
     
     targetMorale = Math.min(100, Math.max(0, targetMorale + modifierMoraleOffset))
     
-    // Trend morale towards target
+    // Trend morale towards target with momentum
     const currentMorale = HumanResources.morale[id]
-    if (currentMorale < targetMorale) HumanResources.morale[id]++
-    else if (currentMorale > targetMorale) HumanResources.morale[id]--
-
+    if (currentMorale < targetMorale) {
+        HumanResources.morale[id] = Math.min(100, currentMorale + 1);
+    } else if (currentMorale > targetMorale) {
+        HumanResources.morale[id] = Math.max(0, currentMorale - 1);
+    }
+    
+    // Apply daily fluctuation
+    if (world.tick % 30 === 0 && moraleChange !== 0) {
+        HumanResources.morale[id] = Math.max(0, Math.min(100, HumanResources.morale[id] + moraleChange));
+    }
 
     // --- TRAINING CALCULATION ---
-    // Budget per/head impacts training speed
-    const spendPerHead = headcount > 0 ? trainingBudget / headcount : 0
-    let targetTraining = Math.min(100, Math.floor(spendPerHead / 500)) // $5000/head = 100 training?
+    // Budget per/head impacts training speed (Modified: slow down at higher levels)
+    const learningCurve = 1.0 - (HumanResources.trainingLevel[id] / 150);
+    let targetTraining = Math.min(100, Math.floor(spendPerHead / 1000)); // $10000/head = 100 training
     
     if (hasTraining) {
-       targetTraining = Math.min(100, targetTraining + 25); // +25 bonus to training cap
+       targetTraining = Math.min(100, targetTraining + 25); 
     }
 
     const currentTraining = HumanResources.trainingLevel[id]
     if (currentTraining < targetTraining) {
-        // Training takes time
-        if (Math.random() > 0.5) HumanResources.trainingLevel[id]++
+        if (Math.random() < 0.2 * learningCurve * (chroEffect > 0 ? 1.2 : 1.0)) {
+            HumanResources.trainingLevel[id]++
+        }
     } else if (currentTraining > targetTraining) {
-        // Decay if budget cut, but Training policy prevents natural decay
-        if (!hasTraining && Math.random() > 0.8) HumanResources.trainingLevel[id]--
+        if (!hasTraining && Math.random() > 0.9) HumanResources.trainingLevel[id]--
     }
 
     // --- EFFICIENCY UPDATES ---
@@ -220,44 +245,48 @@ function processExecutiveEffects(world: GameWorld) {
     for (const bId of companyBuildings) {
       switch (role) {
         case ExecutiveRole.COO:
-          // COO boosts overall operational efficiency
+          // COO boosts overall operational efficiency & reduces management friction
           if (Factory.efficiency[bId] !== undefined) {
             Factory.efficiency[bId] = Math.min(100, Factory.efficiency[bId] + Math.floor(5 * effectiveness))
+          }
+          if (ManagementUnit.internalFriction[bId] !== undefined) {
+             ManagementUnit.internalFriction[bId] = Math.max(0, ManagementUnit.internalFriction[bId] - Math.floor(10 * effectiveness));
           }
           break
 
         case ExecutiveRole.CTO:
           // CTO boosts R&D efficiency and building quality
           if (ResearchCenter.efficiency[bId] !== undefined) {
-            ResearchCenter.efficiency[bId] = Math.min(100, ResearchCenter.efficiency[bId] + Math.floor(8 * effectiveness))
+            ResearchCenter.efficiency[bId] = Math.min(100, ResearchCenter.efficiency[bId] + Math.floor(12 * effectiveness))
           }
           if (Factory.quality[bId] !== undefined) {
-            Factory.quality[bId] = Math.min(100, Factory.quality[bId] + Math.floor(3 * effectiveness))
+            Factory.quality[bId] = Math.min(100, Factory.quality[bId] + Math.floor(5 * effectiveness))
           }
           break
 
         case ExecutiveRole.CMO:
-          // CMO boosts marketing effectiveness and brand loyalty
+          // CMO boosts marketing efficiency and brand loyalty
           if (MarketingOffice.efficiency[bId] !== undefined) {
-            MarketingOffice.efficiency[bId] = Math.min(100, MarketingOffice.efficiency[bId] + Math.floor(10 * effectiveness))
+            MarketingOffice.efficiency[bId] = Math.min(100, MarketingOffice.efficiency[bId] + Math.floor(15 * effectiveness))
           }
-          // Find associated brand loyalty
-          const brandQuery = defineQuery([BrandLoyalty, Company])
-          const brands = brandQuery(world.ecsWorld).filter(eid => Company.companyId[eid] === companyId)
-          for (const brandId of brands) {
-            BrandLoyalty.awareness[brandId] = Math.min(100, BrandLoyalty.awareness[brandId] + Math.floor(2 * effectiveness))
+          // Find associated brands for this company
+          const productBrandsQuery = defineQuery([ProductBrand]);
+          const companyProductBrands = productBrandsQuery(world.ecsWorld).filter(eid => ProductBrand.companyId[eid] === companyId);
+          
+          for (const brandEid of companyProductBrands) {
+             ProductBrand.awareness[brandEid] = Math.min(100, ProductBrand.awareness[brandEid] + (Math.random() < 0.1 * effectiveness ? 1 : 0));
           }
           break
 
         case ExecutiveRole.CFO:
-          // CFO reduces operational costs (simulated by reducing cash burn rate)
-          // This is handled in financial calculations - CFO presence reduces costs by 5%
+          // CFO reduces operational costs and improves interest rates
+          // (Handled in dedicated systems, presence here is for consistency)
           break
 
         case ExecutiveRole.CHRO:
-          // CHRO boosts morale and reduces turnover
+          // CHRO boosts morale and significantly accelerates training
           if (HumanResources.morale[bId] !== undefined) {
-            const boost = Math.floor(3 * effectiveness)
+            const boost = Math.floor(4 * effectiveness)
             HumanResources.morale[bId] = Math.min(100, HumanResources.morale[bId] + boost)
           }
           break
@@ -433,25 +462,27 @@ function processStrikeRisk(world: GameWorld) {
       if (world.tick >= startTick + durationTicks) {
         // Strike ends
         Building.isOperational[id] = 1
-        // Remove strike component - in bitecs we usually use a flag or just reset values 
-        // if we don't want to removeComponent frequently. For simplicity, we reset severity.
+        
+        const bType = Building.buildingTypeId[id];
+        const bName = world.dataStore.getBuilding(bType)?.name || 'Facility';
+
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('game-notification', {
             detail: {
-              message: `Strike resolved. Operations resumed at optimum capacity.`,
+              message: `notifications.strike_resolved|{"location":"${bName}"}`,
               type: 'success',
               timestamp: Date.now()
             }
           }))
         }
-        console.log(`[STRIKE] Strike resolved at building ${id}`)
+        console.log(`[STRIKE] Strike resolved at ${bName} (${id})`)
 
-        Strike.severity[id] = 0; // Reset severity
+        Strike.severity[id] = 0; 
         world.newsFeed.unshift({
             id: `strike_end_${id}_${world.tick}`,
             type: 'market',
-            title: 'Labor Dispute Resolved',
-            content: `Workers have ended their strike and resumed normal operations.`,
+            title: 'news.strike_resolved_title',
+            content: `news.strike_resolved_content|{"location":"${bName}"}`,
             timestamp: Date.now()
         })
       }
@@ -462,20 +493,47 @@ function processStrikeRisk(world: GameWorld) {
 
     const morale = HumanResources.morale[id] || 50
     const companyId = Company.companyId[id]
+    
+    // Wage comparison for strike trigger
+    // If wages are < 50% market average, workers are extremely militant
+    const cityId = Position.cityId[id];
+    let marketWage = 300000;
+    
+    const cityQuery = defineQuery([CityEconomicData, Position, EntityType])
+    const citiesInRange = cityQuery(world.ecsWorld)
+    const cityEid = citiesInRange.find(ceid => Position.cityId[ceid] === cityId);
+    if (cityEid) marketWage = CityEconomicData.realWage[cityEid] || 300000;
+    
+    const wageGap = HumanResources.salary[id] / marketWage;
+    let militancyMult = 1.0;
+    if (wageGap < 0.6) militancyMult = 3.0;
+    else if (wageGap < 0.8) militancyMult = 1.5;
 
     // Strike risk thresholds
     if (morale < 15) {
-      // Critical risk - 5% daily chance of strike
-      if (Math.random() < 0.05) {
+      // Critical risk - 5% daily chance of strike (militant workers increase this to 15%!)
+      if (Math.random() < 0.05 * militancyMult) {
         triggerStrike(world, id, companyId, 'critical')
       }
-    } else if (morale < 25) {
-      // High risk - 2% daily chance
-      if (Math.random() < 0.02) {
+    } else if (morale < 28) {
+      // High risk - 1% daily chance
+      if (Math.random() < 0.01 * militancyMult) {
         triggerStrike(world, id, companyId, 'high')
       }
     }
   }
+}
+
+/**
+ * Helper to get active executive bonus level (0 to 1.0)
+ */
+function getExecutiveBonus(world: GameWorld, companyId: number, role: number): number {
+    const execQuery = defineQuery([Executive, Company]);
+    const execs = execQuery(world.ecsWorld).filter(eid => Company.companyId[eid] === companyId && Executive.role[eid] === role);
+    if (execs.length === 0) return 0;
+    
+    const loyalty = Executive.loyalty[execs[0]] || 50;
+    return 0.5 + (loyalty / 100) * 0.5;
 }
 
 /**
@@ -500,15 +558,18 @@ function triggerStrike(world: GameWorld, buildingId: number, companyId: number, 
   Strike.startTick[buildingId] = world.tick
   Strike.severity[buildingId] = severity === 'critical' ? 2 : 1
 
-  console.warn(`[STRIKE] Building ${buildingId} is on a ${severity} strike for ${durationDays} days! Morale critically low.`)
+  const bType = Building.buildingTypeId[buildingId];
+  const bName = world.dataStore.getBuilding(bType)?.name || 'Facility';
+
+  console.warn(`[STRIKE] Building ${bName} (${buildingId}) is on a ${severity} strike for ${durationDays} days!`)
 
   world.newsFeed.unshift({
       id: `strike_${buildingId}_${world.tick}`,
-      type: 'expansion', // Using expansion as a generic company ops category
-      title: severity === 'critical' ? 'CRITICAL WORKOUT!' : 'Partial Walkout',
+      type: 'expansion', 
+      title: severity === 'critical' ? 'news.strike_title_critical' : 'news.strike_title_minor',
       content: severity === 'critical' 
-          ? `Operations completely halted for ${durationDays} days due to terrible working conditions.` 
-          : `Workers are on a slowdown strike for ${durationDays} days, slashing productivity and logistics efficiency.`,
+          ? `news.strike_content_critical|{"days":${durationDays},"location":"${bName}"}` 
+          : `news.strike_content_minor|{"days":${durationDays},"location":"${bName}"}`,
       timestamp: Date.now()
   });
 
@@ -517,8 +578,8 @@ function triggerStrike(world: GameWorld, buildingId: number, companyId: number, 
     window.dispatchEvent(new CustomEvent('game-notification', {
       detail: {
         message: severity === 'critical' 
-            ? `Workers are striking! Production halted for ${durationDays} days.`
-            : `Workers are protesting! Facility efficiency and logistics crippled for ${durationDays} days.`,
+            ? `notifications.strike_critical|{"days":${durationDays},"location":"${bName}"}`
+            : `notifications.strike_minor|{"days":${durationDays},"location":"${bName}"}`,
         type: 'danger',
         timestamp: Date.now()
       }
@@ -558,11 +619,18 @@ export function calculateProductivityModifier(world: GameWorld, buildingId: numb
   const companyId = Company.companyId[buildingId]
   const execQuery = defineQuery([Executive, Company])
   const executives = execQuery(world.ecsWorld)
-  for (const execId of executives) {
+    for (const execId of executives) {
     if (Company.companyId[execId] === companyId && Executive.role[execId] === ExecutiveRole.CHRO) {
       modifier *= 1.1 // +10% with CHRO
       break
     }
+  }
+
+  // --- STRIKE PENALTY ---
+  if (hasComponent(world.ecsWorld, Strike, buildingId)) {
+    const strikeSeverity = Strike.severity[buildingId];
+    if (strikeSeverity === 2) return 0; // Critical halts production
+    if (strikeSeverity === 1) modifier *= 0.5; // Minor reduces efficiency
   }
 
   return Math.max(0.3, Math.min(1.5, modifier))

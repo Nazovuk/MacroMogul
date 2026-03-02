@@ -41,6 +41,8 @@ interface UseIsometricRendererOptions {
   roadPlacementMode?: boolean
   onPlaced?: () => void
   onSelectEntity?: (entityId: number | null) => void
+  currentCityId: number
+  seed?: number
 }
 
 interface UseIsometricRendererReturn {
@@ -68,6 +70,8 @@ export function useIsometricRenderer(
     roadPlacementMode = false,
     onPlaced,
     onSelectEntity,
+    currentCityId,
+    seed = 12345,
   } = options
 
   const containerRef = useRef<HTMLDivElement>(null)
@@ -130,7 +134,7 @@ export function useIsometricRenderer(
 
       return entity
     },
-    [world, mapWidth, mapHeight],
+    [world, mapWidth, mapHeight, currentCityId], // Added currentCityId as dependency
   )
 
   // Keep refs up to date
@@ -186,6 +190,21 @@ export function useIsometricRenderer(
       renderingSystemRef.current.setWorld(world.ecsWorld, world.dataStore)
     }
   }, [world, isInitialized])
+  
+  // ━━━━ CITY SYNC (Terrain Regeneration) ━━━━
+  useEffect(() => {
+    if (isInitialized && renderingSystemRef.current) {
+      renderingSystemRef.current.setCity(currentCityId)
+      // Regenerate terrain for the new city
+      renderingSystemRef.current.initializeMap(mapWidth, mapHeight, undefined, seed)
+      
+      // Auto-center camera when arriving at a new city
+      if (cameraRef.current) {
+         const centerTile = renderingSystemRef.current.mapToScreen(mapWidth / 2, mapHeight / 2)
+         cameraRef.current.setPosition(centerTile.x, centerTile.y)
+      }
+    }
+  }, [currentCityId, seed, isInitialized, mapWidth, mapHeight])
 
   // ━━━━ OVERLAY SYNC ━━━━
   useEffect(() => {
@@ -351,8 +370,9 @@ export function useIsometricRenderer(
             removeEntity(world.ecsWorld, blueprintId)
             blueprintEntityRef.current = null
             
+            // Pass currentCityId to createBuildingAtRef
             const newEntity = createBuildingAtRef.current?.(coords.x, coords.y, currentTypeId)
-            console.log(`[Placement] Created entity ${newEntity} at (${coords.x},${coords.y}) typeId=${currentTypeId}`)
+            console.log(`[Placement] Created entity ${newEntity} at (${coords.x},${coords.y}) typeId=${currentTypeId} in city=${currentCityId}`)
             if (onPlacedRef.current) onPlacedRef.current()
           } else {
             // SELECTION MODE
