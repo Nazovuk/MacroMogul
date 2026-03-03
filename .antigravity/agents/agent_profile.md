@@ -21,3 +21,12 @@ Hard rules (performance & safety):
 - Do NOT edit CSS unless explicitly requested.
 - Never rewrite or restructure DEV_LOG.md unless explicitly instructed.
 - If an edit fails or becomes malformed: STOP, revert that patch, and ask for the minimal next instruction.
+
+BOOTSTRAP SEQUENCE (MANDATORY)
+1) Read .antigravity/agents/agent_profile.md
+2) Read .antigravity/DEV_LOG.md
+3) Treat DEV_LOG.md as the ONLY valid project state and continuation source.
+4) Do NOT use conversation memory or inferred repo state as "where we left off".
+5) If DEV_LOG.md conflicts with repo appearance, DEV_LOG.md ALWAYS wins.
+6) Before any edit: restate Current goal + Next task from DEV_LOG.md and wait for user approval.
+
