@@ -5,7 +5,7 @@ import './TopBar.css';
 import { getEconomicCycle } from '../../core/ecs/systems/MacroUtils';
 import { 
   Building, Company, Finances, Stock, CityEconomicData, 
-  HumanResources, AIController, Strike 
+  HumanResources, AIController, Strike, PlayerCharacter
 } from '../../core/ecs/components';
 import { GameWorld } from '../../core/ecs/world';
 
@@ -28,6 +28,7 @@ interface TopBarProps {
   onOpenAcquisition?: () => void;
   onOpenPricing?: () => void;
   onOpenMarketing?: () => void;
+  onOpenHR?: () => void;
   world?: GameWorld;
 }
 
@@ -49,6 +50,7 @@ export function TopBar({
   onOpenAcquisition,
   onOpenPricing,
   onOpenMarketing,
+  onOpenHR,
   world
 }: TopBarProps) {
   const { t } = useTranslation();
@@ -179,6 +181,25 @@ export function TopBar({
     }
   }, [cash]);
 
+  // Authorization checks based on PlayerCharacter Role Level and Department
+  let roleLevel = 5; // Default to CEO
+  let departmentId = 0; // Default none
+
+  if (world && world.playerEntityId > 0) {
+    const isCareerProfile = world.playerProfile?.mode === 'career';
+    const isEmployee = PlayerCharacter.employerCompanyId[world.playerEntityId] > 0 || isCareerProfile;
+    if (isEmployee) {
+      const rawRole = PlayerCharacter.currentRoleLevel[world.playerEntityId];
+      roleLevel = rawRole > 0 ? rawRole : (world.playerProfile?.level || 1);
+      
+      const rawDept = PlayerCharacter.departmentId[world.playerEntityId];
+      departmentId = rawDept > 0 ? rawDept : 1;
+    }
+  }
+
+  const canSeeFinance = roleLevel >= 5 || (roleLevel === 4 && departmentId === 3); // CEO or CFO
+  const canSeeMoreMenu = roleLevel >= 4; // C-Level+ only
+
   const formatCash = (amount: number) => {
     const dollars = amount / 100;
     if (Math.abs(dollars) >= 1e9) return `$${(dollars / 1e9).toFixed(2)}B`;
@@ -289,6 +310,7 @@ export function TopBar({
 
         {/* Right Section - Navigation Tabs */}
         <div className="top-section navigation-section">
+          
           {/* Management Tab */}
           <div 
             className="nav-tab management-tab"
@@ -354,7 +376,8 @@ export function TopBar({
             )}
           </div>
 
-          {/* Finance Tab */}
+          {/* Finance Tab (Restricted) */}
+          {canSeeFinance && (
           <div 
             className="nav-tab finance-tab"
             onMouseEnter={() => setHoveredTab('finance')}
@@ -424,6 +447,7 @@ export function TopBar({
               </div>
             )}
           </div>
+          )}
 
           {/* Economy Tab */}
           <div 
@@ -546,8 +570,9 @@ export function TopBar({
 
           {/* ══════════════════════════════════════════════
               MORE DROPDOWN — Secondary Panels
-              M&A, Fiyatlandırma, Lojistik buraya taşındı
+              Restricted Based on Role
               ══════════════════════════════════════════════ */}
+          {canSeeMoreMenu && (
           <div 
             ref={moreMenuRef}
             className={`nav-tab more-menu-tab ${showMoreMenu ? 'active' : ''}`}
@@ -564,14 +589,15 @@ export function TopBar({
               )}
             </div>
 
-            {/* Mega Dropdown — Click-Toggle */}
+            {/* Mega Dropdown */}
             {showMoreMenu && (
               <div className="tab-dropdown more-mega-dropdown" onClick={(e) => e.stopPropagation()}>
                 <div className="dropdown-header">
                   <span className="dropdown-title">Yönetim Panelleri</span>
                 </div>
                 <div className="more-grid">
-                  {/* M&A */}
+                  {/* M&A (CEO Only) */}
+                  {roleLevel >= 5 && (
                   <div className="more-item" onClick={() => { onOpenAcquisition?.(); setShowMoreMenu(false); }}>
                     <div className="more-item-icon" style={{ background: 'rgba(236, 72, 153, 0.12)', color: '#ec4899' }}>🏛️</div>
                     <div className="more-item-info">
@@ -582,8 +608,10 @@ export function TopBar({
                       <span className="more-item-badge">{world.pendingAcquisitions.filter(a => a.status === 'pending').length}</span>
                     )}
                   </div>
+                  )}
 
-                  {/* Fiyatlandırma */}
+                  {/* Fiyatlandırma (CEO or CFO) */}
+                  {(roleLevel >= 5 || (roleLevel === 4 && departmentId === 3)) && (
                   <div className="more-item" onClick={() => { onOpenPricing?.(); setShowMoreMenu(false); }}>
                     <div className="more-item-icon" style={{ background: 'rgba(245, 158, 11, 0.12)', color: '#f59e0b' }}>💰</div>
                     <div className="more-item-info">
@@ -591,8 +619,10 @@ export function TopBar({
                       <span>Ürün fiyatları, strateji, pazar analizi</span>
                     </div>
                   </div>
+                  )}
 
-                  {/* Lojistik */}
+                  {/* Lojistik (CEO or COO) */}
+                  {(roleLevel >= 5 || (roleLevel === 4 && departmentId === 2)) && (
                   <div className="more-item" onClick={() => { onOpenLogistics?.(); setShowMoreMenu(false); }}>
                     <div className="more-item-icon" style={{ background: 'rgba(59, 130, 246, 0.12)', color: '#3b82f6' }}>⚙️</div>
                     <div className="more-item-info">
@@ -603,19 +633,34 @@ export function TopBar({
                       <span className="more-item-count">{companyStats.buildings} bina</span>
                     )}
                   </div>
+                  )}
 
-                  {/* Pazarlama & PR */}
+                  {/* Pazarlama (CEO or CMO) */}
+                  {(roleLevel >= 5 || (roleLevel === 4 && departmentId === 1)) && (
                   <div className="more-item" onClick={() => { onOpenMarketing?.(); setShowMoreMenu(false); }}>
-                    <div className="more-item-icon" style={{ background: 'rgba(34, 197, 94, 0.12)', color: '#22c55e' }}>📣</div>
+                    <div className="more-item-icon" style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#10b981' }}>📢</div>
                     <div className="more-item-info">
                       <strong>Pazarlama & PR</strong>
-                      <span>Marka değeri, itibar ve reklam yönetimi</span>
+                      <span>Marka Değeri, İtibar ve Reklam Yönetimi</span>
                     </div>
                   </div>
+                  )}
+
+                  {/* Insan Kaynaklari (CEO or CHRO) */}
+                  {(roleLevel >= 5 || (roleLevel === 4 && departmentId === 4)) && (
+                  <div className="more-item" onClick={() => { onOpenHR?.(); setShowMoreMenu(false); }}>
+                    <div className="more-item-icon" style={{ background: 'rgba(139, 92, 246, 0.12)', color: '#8b5cf6' }}>👥</div>
+                    <div className="more-item-info">
+                      <strong>İnsan Kaynakları</strong>
+                      <span>Personel, Eğitim ve Çalışan Memnuniyeti</span>
+                    </div>
+                  </div>
+                  )}
                 </div>
               </div>
             )}
           </div>
+          )}
 
           {/* Divider */}
           <div className="nav-divider"></div>

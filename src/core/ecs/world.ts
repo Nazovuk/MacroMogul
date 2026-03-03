@@ -28,13 +28,22 @@ import {
   MarketData,
   Strike,
   Warehouse,
+  PublicTrust,
+  PlayerCharacter,
+  PRCampaign,
+  DepartmentBudget,
+  DepartmentMission,
+  JobCandidate,
+  CharacterTrait,
+  LifestyleAsset
 } from './components'
 import { DataStore } from '../data'
 import { BuildingType } from '../data/types'
-import { macroEconomySystem, marketingSystem, productionSystem, financialSystem, retailSystem, researchSystem, logisticsSystem, economySystem, competitorSystem, managementSystem, stockMarketSystem, techSystem, warehouseSystem, acquisitionSystem, boardObjectiveSystem, pricingSystem } from './systems'
-
-// ============================================================================
-// M&A (Merger & Acquisition) Types
+import { macroEconomySystem, marketingSystem, productionSystem, financialSystem, retailSystem, researchSystem, logisticsSystem, warehouseSystem, boardObjectiveSystem, stockMarketSystem, economySystem, competitorSystem, managementSystem, techSystem, acquisitionSystem } from './systems'
+import { PRSystem } from './systems/PRSystem';
+import { CareerSystem } from './systems/CareerSystem';
+import { buildHiringSystem } from './systems/HiringSystem';
+import { LifestyleSystem } from './systems/LifestyleSystem';
 // ============================================================================
 
 export type AcquisitionStatus = 'pending' | 'accepted' | 'rejected' | 'expired' | 'blocked_antitrust';
@@ -140,6 +149,7 @@ export interface GameWorld {
   annualScorecards: AnnualScorecard[]
   consecutiveFailures: number
   lastObjectiveYear: number
+  hiringSystem?: any; // The instantiated hiring engine closure
   playerProfile?: {
     name: string;
     gender: string;
@@ -175,6 +185,14 @@ export interface GameWorld {
     MarketData: typeof MarketData
     Strike: typeof Strike
     Warehouse: typeof Warehouse
+    PublicTrust: typeof PublicTrust
+    PlayerCharacter: typeof PlayerCharacter
+    PRCampaign: typeof PRCampaign
+    DepartmentBudget: typeof DepartmentBudget
+    DepartmentMission: typeof DepartmentMission
+    JobCandidate: typeof JobCandidate
+    CharacterTrait: typeof CharacterTrait
+    LifestyleAsset: typeof LifestyleAsset
   }
 }
 
@@ -231,6 +249,14 @@ export function createGameWorld(seed: number = 12345): GameWorld {
       MarketData,
       Strike,
       Warehouse,
+      PublicTrust,
+      PlayerCharacter,
+      PRCampaign,
+      DepartmentBudget,
+      DepartmentMission,
+      JobCandidate,
+      CharacterTrait,
+      LifestyleAsset
     },
   }
 }
@@ -248,6 +274,10 @@ export async function initializeGameWorld(
     console.error('Failed to initialize game world data')
     return false
   }
+  
+  // Create the Hiring System once to persist alongside others
+  world.hiringSystem = buildHiringSystem();
+  
   return true
 }
 
@@ -272,7 +302,14 @@ export function runSystems(world: GameWorld) {
   competitorSystem(world)
   researchSystem(world)
   marketingSystem(world)
-  stockMarketSystem(world)
+  stockMarketSystem(world);
+  PRSystem(world);
+  CareerSystem(world);
+  LifestyleSystem(world);
+  
+  if (world.hiringSystem) {
+    world.hiringSystem(world);
+  }
   
   // 4. Management & HR
   managementSystem(world)
@@ -284,9 +321,6 @@ export function runSystems(world: GameWorld) {
   
   // 6. CEO Performance & Annual Objectives (monthly)
   boardObjectiveSystem(world)
-  
-  // 7. Dynamic Pricing Engine (weekly)
-  pricingSystem(world)
 }
 
 export function createCity(world: GameWorld, x: number, y: number, cityId: number, population: number = 1000000): number {
@@ -465,9 +499,16 @@ export function createCompany(world: GameWorld, cashCents: number, name: string 
   // Initial price (cents): (Total Cash Cents / Shares) * 1.5 multiplier
   Stock.sharePrice[entity] = (cashCents / Stock.sharesOutstanding[entity]) * 1.5;
   Stock.prevSharePrice[entity] = Stock.sharePrice[entity]; // Start with 0% change
-  Stock.volume[entity] = 0;
   Stock.sector[entity] = 0; // Default sector (General)
   Company.marketCap[entity] = Stock.sharePrice[entity] * Stock.sharesOutstanding[entity];
+  
+  // Initialize Public Trust (PR / Media)
+  addComponent(world.ecsWorld, PublicTrust, entity);
+  PublicTrust.companyId[entity] = entity;
+  PublicTrust.trustScore[entity] = 50; // Neutral baseline
+  PublicTrust.controversyLevel[entity] = 0; // No crisis
+  PublicTrust.activeCrisisId[entity] = 0;
+  PublicTrust.crisisDuration[entity] = 0;
   
   // Register in dataStore for name/symbol lookup
   world.dataStore.companies.set(entity, {

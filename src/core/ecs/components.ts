@@ -114,6 +114,64 @@ export const ProductBrand = defineComponent({
 })
 
 // ============================================================================
+// MEDIA & PR COMPONENTS
+// ============================================================================
+
+export const PublicTrust = defineComponent({
+  companyId: Types.ui32,
+  trustScore: Types.f64,        // Overall reputation score (e.g. 0 to 100, can dip negative in severe crises but let's stick to 0-100 for normalization)
+  controversyLevel: Types.ui8,  // 0-100 level of current negative attention
+  activeCrisisId: Types.ui8,    // 0 = None, 1 = Tax Evasion, 2 = Defective Product, etc.
+  crisisDuration: Types.ui16,   // Ticks remaining for the crisis penalty
+})
+
+export const PRCampaign = defineComponent({
+  companyId: Types.ui32,
+  campaignType: Types.ui8,      // 1 = CSR (Green Wash), 2 = Apology (Damage Control), 3 = Philanthropy, 4 = Aggressive PR
+  monthlyBudget: Types.f64,     // Active monthly spend on the campaign
+  monthsRemaining: Types.ui8,   // Duration left
+  effectiveness: Types.ui8,     // Base % chance of reducing controversy per tick based on budget
+})
+
+// ============================================================================
+// CAREER MODE COMPONENTS
+// ============================================================================
+
+export const PlayerCharacter = defineComponent({
+  employerCompanyId: Types.ui32, // ID of the AI company employing the player
+  currentRoleLevel: Types.ui8,   // 1: Junior, 2: Mid, 3: Senior, 4: C-Level, 5: CEO (Founder)
+  departmentId: Types.ui8,       // 1: Marketing, 2: R&D, 3: Finance, 4: HR, 5: Production
+  personalCash: Types.f32,       // Bank account
+  careerPoints: Types.ui32,      // KP score
+  monthlySalary: Types.ui32,     // Paycheck
+  sharesOwned: Types.f32,        // Stock % owned in the employer company
+  boardApproval: Types.ui8,      // 0-100% standing with AI Board 
+  sanity: Types.ui8,             // 0-100: Burnout / Mental health
+  networkingPoints: Types.ui32,  // Influence in the country club
+  familyRelation: Types.ui8,     // 0-100: Impact of "working too hard"
+  legalHeat: Types.ui8           // 0-100: Risk of audit/jail for dirty moves
+})
+
+export const LifestyleAsset = defineComponent({
+  typeId: Types.ui8,             // 1: Mansion, 2: Supercar, 3: Private Jet, 4: Yacht, 5: Art Collection
+  luxuryLevel: Types.ui8,        // 1-10: Status multiplier
+  monthlyMaintenance: Types.ui32,
+  prestigeBonus: Types.ui16,     // Boost to networking or board approval
+  ownerEntityId: Types.ui32      // Link to player
+})
+
+export const DepartmentMission = defineComponent({
+  playerEntityId: Types.ui32,    // The player this mission belongs to
+  typeId: Types.ui8,             // Mission category
+  targetValue: Types.ui32,       // e.g., reaching 5000 units
+  currentProgress: Types.ui32,   // Tracked by CareerSystem
+  rewardCash: Types.ui32,
+  rewardKP: Types.ui32,
+  deadlineMonth: Types.ui32,     // Tick/Month expiration
+  isFailed: Types.ui8            // 0=Active, 1=Failed, 2=Completed
+})
+
+// ============================================================================
 // TECHNOLOGY COMPONENTS (TechAge & Innovation)
 // ============================================================================
 
@@ -205,6 +263,30 @@ export const ProductionOutput = defineComponent({
 // HUMAN CAPITAL COMPONENTS (Executives & Management)
 // ============================================================================
 
+export const JobCandidate = defineComponent({
+  roleAppliedFor: Types.ui8,     // ExecutiveRole enum
+  expectedSalary: Types.ui32,
+  expertiseManufacturing: Types.ui8,
+  expertiseRetailing: Types.ui8,
+  expertiseRD: Types.ui8,
+  expertiseMarketing: Types.ui8,
+  expertiseFinance: Types.ui8,
+  expertiseHR: Types.ui8,
+  
+  // Biographical indices mapping to string arrays in the system
+  firstNameIdx: Types.ui16,
+  lastNameIdx: Types.ui16,
+  universityIdx: Types.ui16,
+  pastCompanyIdx: Types.ui16,
+})
+
+export const CharacterTrait = defineComponent({
+  ambition: Types.ui8,       // 0-100: High ambition = likely to plot coups or demand raises
+  loyalty: Types.ui8,        // 0-100: High loyalty = resists rival poaching, takes salary cuts
+  greed: Types.ui8,          // 0-100: Cares more about money than the company mission
+  workEthic: Types.ui8,      // 0-100: Speed/Efficiency multiplier, but drains sanity faster
+})
+
 export enum ExecutiveRole {
   None = 0,
   COO = 1,  // Chief Operating Officer - reduces internal friction
@@ -222,6 +304,16 @@ export const Executive = defineComponent({
   expertiseMarketing: Types.ui8,
   salary: Types.ui32,
   loyalty: Types.ui8,
+})
+
+export const DepartmentBudget = defineComponent({
+  role: Types.ui8,            // ExecutiveRole
+  companyId: Types.ui32,
+  requestedBudget: Types.f64, // The budget requested by the exec
+  approvedBudget: Types.f64,  // The budget approved by CEO
+  spentBudget: Types.f64,     // The budget spent this period
+  status: Types.ui8,          // 0=Unset, 1=Pending, 2=Approved, 3=Rejected
+  performanceKpi: Types.ui8,  // 0-100 score of budget utilization efficiency
 })
 
 export const ManagementUnit = defineComponent({

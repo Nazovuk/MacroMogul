@@ -814,17 +814,80 @@ export class RenderingSystem {
     }
     const color = getOverlayColor(this.activeOverlay)
 
+    const renderableBuildings = this.world ? this.renderableQuery(this.world).filter((id: number) => EntityType.kind[id] === EntityKind.Building && Position.cityId[id] === this.currentCityId) : [];
+    
+    let pollutionCenters: {x: number, y: number, strength: number}[] = [];
+    let retailCenters: {x: number, y: number, strength: number}[] = [];
+    let residentialCenters: {x: number, y: number}[] = [];
+    let brandCenters: {x: number, y: number, strength: number}[] = [];
+
+    if (['pollution', 'traffic', 'land_value', 'sales_volume', 'brand_awareness'].includes(this.activeOverlay)) {
+      for (const id of renderableBuildings) {
+        const x = Position.x[id];
+        const y = Position.y[id];
+        const cat = this.resolveBuildingCategory(id);
+        const isOp = BuildingComponent.isOperational[id] === 1;
+
+        if (this.activeOverlay === 'pollution' && isOp && ['FACTORY', 'MINE', 'POWER_PLANT'].includes(cat)) {
+          pollutionCenters.push({ x, y, strength: cat === 'FACTORY' ? 12 : 18 });
+        }
+        if (this.activeOverlay === 'traffic' && isOp) {
+          if (['RETAIL', 'SUPERMARKET', 'CAR_DEALERSHIP'].includes(cat)) retailCenters.push({ x, y, strength: 0.5 });
+          if (cat === 'OFFICE' || cat === 'FACTORY') retailCenters.push({ x, y, strength: 0.3 });
+        }
+        if (this.activeOverlay === 'land_value') {
+          if (isOp && ['RETAIL', 'SUPERMARKET', 'PARK', 'RESIDENTIAL'].includes(cat)) residentialCenters.push({ x, y });
+        }
+        if (this.activeOverlay === 'sales_volume' && isOp && ['RETAIL', 'SUPERMARKET', 'CAR_DEALERSHIP'].includes(cat)) {
+          retailCenters.push({ x, y, strength: 8 });
+        }
+        if (this.activeOverlay === 'brand_awareness' && isOp && ['OFFICE', 'RETAIL', 'SUPERMARKET'].includes(cat)) {
+          brandCenters.push({ x, y, strength: 12 });
+        }
+      }
+    }
+
+    const cityData = CITIES[this.currentCityId - 1] || CITIES[0];
+    const cityCenterX = (cityData.x / 100) * this.mapW;
+    const cityCenterY = (cityData.y / 100) * this.mapH;
+
     for (let y = 0; y < this.mapH; y++) {
       for (let x = 0; x < this.mapW; x++) {
         let value = 0
         if (this.activeOverlay === 'pollution') {
-          const dist = Math.sqrt((x - this.mapW / 2) ** 2 + (y - this.mapH / 2) ** 2)
-          value = Math.max(0, 1 - dist / 15)
+          for (const c of pollutionCenters) {
+             const dist = Math.sqrt((x - c.x) ** 2 + (y - c.y) ** 2);
+             if (dist < c.strength) value += Math.pow(1 - dist / c.strength, 2);
+          }
+          value = Math.min(1, value);
+        } else if (this.activeOverlay === 'traffic') {
+          const cityDist = Math.sqrt((x - cityCenterX)**2 + (y - cityCenterY)**2);
+          value = Math.max(0, 0.3 * (1 - cityDist / 20)); // Base traffic near city center
+          for (const c of retailCenters) {
+             const dist = Math.sqrt((x - c.x) ** 2 + (y - c.y) ** 2);
+             if (dist < 8) value += c.strength * (1 - dist / 8);
+          }
+          value = Math.min(1, value);
         } else if (this.activeOverlay === 'land_value') {
-          const dist = Math.sqrt((x - this.mapW / 2) ** 2 + (y - this.mapH / 2) ** 2)
-          value = Math.max(0, Math.min(1, 0.2 + 0.8 * (1 - dist / 25)))
-        } else {
-          value = (Math.sin(x * 0.5) + Math.cos(y * 0.5) + 2) / 4
+          let boost = 0;
+          for (const c of residentialCenters) {
+             const dist = Math.sqrt((x - c.x) ** 2 + (y - c.y) ** 2);
+             if (dist < 10) boost += 0.15 * (1 - dist / 10);
+          }
+          const cityDist = Math.sqrt((x - cityCenterX)**2 + (y - cityCenterY)**2);
+          value = Math.max(0, Math.min(1, 0.1 + 0.6 * (1 - cityDist / 25) + boost));
+        } else if (this.activeOverlay === 'sales_volume') {
+          for (const c of retailCenters) {
+             const dist = Math.sqrt((x - c.x) ** 2 + (y - c.y) ** 2);
+             if (dist < c.strength) value += (1 - dist / c.strength);
+          }
+          value = Math.min(1, value * 0.8);
+        } else if (this.activeOverlay === 'brand_awareness') {
+          for (const c of brandCenters) {
+             const dist = Math.sqrt((x - c.x) ** 2 + (y - c.y) ** 2);
+             if (dist < c.strength) value += (1 - dist / c.strength);
+          }
+          value = Math.min(1, value);
         }
 
         if (value > 0.1) {

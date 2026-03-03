@@ -21,6 +21,7 @@ import {
   prepayLoan,
   issueCorporateBond
 } from '../../core/ecs/systems/FinancialSystem';
+import { PlayerCharacter } from '../../core/ecs/components';
 import './FinancialDashboard.css';
 import './HQDashboard.css';
 
@@ -539,47 +540,55 @@ export function FinancialDashboard({ world, onClose, onUpdate }: FinancialDashbo
               </div>
 
               <div className="glass-card" style={{ padding: '24px' }}>
-                <div style={{ borderBottom: '1px solid var(--color-border)', paddingBottom: '12px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h3 style={{ margin: 0 }}>Departman Bütçe Onayları</h3>
-                  <button style={{ padding: '6px 12px', background: '#10b981', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Tüm Bütçeleri Onayla</button>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                  
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', borderLeft: '3px solid #f59e0b' }}>
-                    <div>
-                      <div style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>R-GE Departmanı (CTO)</div>
-                      <div style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginTop: '4px' }}>Yeni nesil çip tasarımı araştırma fonu</div>
-                    </div>
-                    <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '20px' }}>
-                      <div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>Talep Edilen:</div>
-                        <div style={{ color: '#f1f5f9', fontWeight: 'bold' }}>$2,500,000</div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '10px' }}>
-                        <button style={{ background: 'rgba(16,185,129,0.1)', color: '#10b981', border: '1px solid #10b981', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}>Onayla</button>
-                        <button style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid #ef4444', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}>Reddet</button>
-                      </div>
-                    </div>
+                {world.playerEntityId && PlayerCharacter.employerCompanyId[world.playerEntityId] > 0 && PlayerCharacter.currentRoleLevel[world.playerEntityId] < 5 ? (
+                  <div style={{ padding: '20px', textAlign: 'center', opacity: 0.7 }}>
+                    <h3>{t('finance.cfo_view_only', 'Bütçe Onayları Sadece CEO Yetkisindedir')}</h3>
+                    <p>CFO olarak şirket kredi riskini, makro piyasa değerlerini ve nakit akışını yönetmekten sorumlusunuz. Diğer operasyonel departmanlara bütçe onayı sadece Kurucu/CEO tarafından verilebilir.</p>
                   </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', borderLeft: '3px solid #3b82f6' }}>
-                    <div>
-                      <div style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>Pazarlama Departmanı (CMO)</div>
-                      <div style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginTop: '4px' }}>Global Marka Bilinirliği Kampanyası</div>
+                ) : (
+                  <>
+                    <div style={{ borderBottom: '1px solid var(--color-border)', paddingBottom: '12px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <h3 style={{ margin: 0 }}>Departman Bütçe Onayları (CEO)</h3>
+                      <button style={{ padding: '6px 12px', background: '#10b981', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Tüm Bütçeleri Onayla</button>
                     </div>
-                    <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '20px' }}>
-                      <div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>Talep Edilen:</div>
-                        <div style={{ color: '#f1f5f9', fontWeight: 'bold' }}>$1,200,000</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                      
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', borderLeft: '3px solid #f59e0b' }}>
+                        <div>
+                          <div style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>R-GE Departmanı (CTO)</div>
+                          <div style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginTop: '4px' }}>Yeni nesil çip tasarımı araştırma fonu</div>
+                        </div>
+                        <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '20px' }}>
+                          <div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>Talep Edilen:</div>
+                            <div style={{ color: '#f1f5f9', fontWeight: 'bold' }}>$2,500,000</div>
+                          </div>
+                          <div style={{ display: 'flex', gap: '10px' }}>
+                            <button style={{ background: 'rgba(16,185,129,0.1)', color: '#10b981', border: '1px solid #10b981', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}>Onayla</button>
+                            <button style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid #ef4444', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}>Reddet</button>
+                          </div>
+                        </div>
                       </div>
-                      <div style={{ display: 'flex', gap: '10px' }}>
-                        <button style={{ background: 'rgba(16,185,129,0.1)', color: '#10b981', border: '1px solid #10b981', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}>Onayla</button>
-                        <button style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid #ef4444', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}>Reddet</button>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '8px', borderLeft: '3px solid #3b82f6' }}>
+                        <div>
+                          <div style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>Pazarlama Departmanı (CMO)</div>
+                          <div style={{ fontSize: '0.85rem', color: 'var(--color-text-secondary)', marginTop: '4px' }}>Global Marka Bilinirliği Kampanyası</div>
+                        </div>
+                        <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '20px' }}>
+                          <div>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)' }}>Talep Edilen:</div>
+                            <div style={{ color: '#f1f5f9', fontWeight: 'bold' }}>$1,200,000</div>
+                          </div>
+                          <div style={{ display: 'flex', gap: '10px' }}>
+                            <button style={{ background: 'rgba(16,185,129,0.1)', color: '#10b981', border: '1px solid #10b981', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}>Onayla</button>
+                            <button style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid #ef4444', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}>Reddet</button>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-
-                </div>
+                  </>
+                )}
               </div>
             </div>
           )}

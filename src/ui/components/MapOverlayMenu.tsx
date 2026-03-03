@@ -15,7 +15,8 @@ export function MapOverlayMenu({ onSelectOverlay, activeOverlay, onClose }: MapO
     { id: 'traffic', label: t('overlays.traffic'), icon: '🚦', color: '#ffa502', desc: t('overlays.traffic_desc') },
     { id: 'land_value', label: t('overlays.land_value'), icon: '💰', color: '#2ed573', desc: t('overlays.land_value_desc') },
     { id: 'sales_volume', label: t('overlays.sales_volume'), icon: '🛒', color: '#1e90ff', desc: t('overlays.sales_volume_desc') },
-    { id: 'brand_awareness', label: t('overlays.brand_power'), icon: '⭐', color: '#a55eea', desc: t('overlays.brand_power_desc') }
+    { id: 'brand_awareness', label: t('overlays.brand_power'), icon: '⭐', color: '#a55eea', desc: t('overlays.brand_power_desc') },
+    { id: 'logistics', label: t('overlays.logistics', { defaultValue: 'Logistics Flow' }), icon: '🚚', color: '#00d9a5', desc: t('overlays.logistics_desc', { defaultValue: 'View active supply chains and delivery routes.' }) }
   ];
 
   return (

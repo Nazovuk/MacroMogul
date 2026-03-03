@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { defineQuery, addEntity, addComponent, removeEntity } from 'bitecs';
+import { defineQuery, removeEntity } from 'bitecs';
 import { GameWorld } from '../../core/ecs/world';
-import { Company, Executive, ExecutiveRole, HumanResources, Building, Position } from '../../core/ecs/components';
+import { Company, Executive, ExecutiveRole, HumanResources, Building, Position, DepartmentBudget, Stock } from '../../core/ecs/components';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
+import { FinancialDashboard } from './FinancialDashboard';
+import { MarketingDashboard } from './MarketingDashboard';
+import { RecruitmentDashboard } from './RecruitmentDashboard';
 import './HQDashboard.css';
 
 interface HQDashboardProps {
@@ -12,11 +15,14 @@ interface HQDashboardProps {
   onUpdate?: () => void;
 }
 
-type MgmtTab = 'overview' | 'board' | 'executives' | 'workforce' | 'policies' | 'directives';
+type MgmtTab = 'overview' | 'board' | 'executives' | 'workforce' | 'policies' | 'directives' | 'finance_market';
 
 export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<MgmtTab>('overview');
+  const [showFinanceChild, setShowFinanceChild] = useState(false);
+  const [showMarketingChild, setShowMarketingChild] = useState(false);
+  const [recruitmentRole, setRecruitmentRole] = useState<any>(null);
   
   const playerCompanyId = useMemo(() => {
     return world.playerEntityId;
@@ -52,17 +58,25 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
   }, [world, allExecs, playerCompanyId]);
 
   const boardData = useMemo(() => {
+    if (!playerCompanyId) return { trust: 85, status: t('hq.executives.status_stable'), message: t('hq.executives.board_message'), sharePrice: 100, marketCap: 1000000, eps: 0, peRatio: 0, dividendBps: 0 };
+    
+    // Fallback if trust system not fully populated
+    const trust = Company.reputation[playerCompanyId] || 85;
+    const sp = Stock.sharePrice[playerCompanyId] || 12450;
+    const shares = Stock.sharesOutstanding[playerCompanyId] || 100000;
+    const mc = Company.marketCap[playerCompanyId] || (sp * shares);
+    
     return {
-      trust: 85,
-      status: t('hq.executives.status_stable'),
-      message: t('hq.executives.board_message'),
-      sharePrice: 124.50,
-      marketCap: 1245000000,
-      eps: 4.20,
-      peRatio: 29.6,
-      dividendBps: 250,
+      trust: trust,
+      status: trust > 70 ? t('hq.executives.status_stable') : trust > 40 ? 'Cautious' : 'Critical',
+      message: trust > 70 ? t('hq.executives.board_message') : 'The board demands immediate corrective action.',
+      sharePrice: sp / 100, // cents to dollars
+      marketCap: mc / 100,
+      eps: (Stock.earningsPerShare[playerCompanyId] || 420) / 100,
+      peRatio: Stock.peRatio[playerCompanyId] || 29.6,
+      dividendBps: Stock.dividend[playerCompanyId] || 250,
     };
-  }, [t]);
+  }, [t, world.tick, playerCompanyId]);
 
   const ROLES = [
     {
@@ -77,12 +91,18 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
         birth: world.playerProfile?.gender === 'female' ? '1985, Berlin, Germany' : '1978, Zurich, Switzerland',
         edu: world.playerProfile?.background === 'mba' ? 'MBA INSEAD, PhD in Economics' : 'BSc Mechanical Engineering Stanford, PhD in AI',
         exp: world.playerProfile?.background === 'hacker' ? 'Self-taught engineering prodigy. 10 years lead developer at tech startups.' : '20+ years of global leadership. Former Managing Director at Vanguard Apex.',
-        membership: 'Corporate Governance Council, Local Trade Association.'
+        membership: 'Corporate Governance Council, World Economic Forum.',
+        career: [
+          'Founding Partner, Mogul Ventures (5 years)',
+          'SVP Operations, Global Dynamics (4 years)',
+          'Director of Strategy, Apex Corp (3 years)'
+        ]
       }
     },
     {
       roleNum: ExecutiveRole.COO,
       title: 'COO',
+      name: 'Marcus Vance',
       desc: 'Chief Operating Officer',
       perk: t('hq.perk_coo'),
       cost: 450000,
@@ -90,14 +110,20 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
       avatar: '/assets/executives/coo.png',
       bio: {
         birth: '1982, Detroit, USA',
-        edu: 'BSc Mechanical Engineering Stanford',
+        edu: 'BSc Mechanical Engineering Stanford, MSc Supply Chain MIT',
         exp: 'Ex-VP of Operations at Tesla, focus on lean manufacturing and automation.',
-        membership: 'Society of Manufacturing Engineers.'
+        membership: 'Society of Manufacturing Engineers, Council of Supply Chain Management.',
+        career: [
+          'VP Manufacturing, Ford Motor Co. (6 years)',
+          'Operations Manager, Boeing (4 years)',
+          'Logistics Consultant, McKinsey (3 years)'
+        ]
       }
     },
     {
       roleNum: ExecutiveRole.CTO,
       title: 'CTO',
+      name: 'Dr. Kenji Sato',
       desc: 'Chief Technical Officer',
       perk: t('hq.perk_cto'),
       cost: 550000,
@@ -105,14 +131,20 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
       avatar: '/assets/executives/cto.png',
       bio: {
         birth: '1985, Bangalore, India',
-        edu: 'MSc Computer Science IIT, PhD in AI CMU',
-        exp: 'Pioneer in predictive supply chain algorithms. 12 patents in robotics.',
-        membership: 'IEEE Senior Fellow, Silicon Valley Tech Circle.'
+        edu: 'MSc Computer Science IIT, PhD in Distributed Systems CMU',
+        exp: 'Pioneer in predictive supply chain algorithms. 12 patents in robotics and automation.',
+        membership: 'IEEE Senior Fellow, Silicon Valley Tech Circle, ACM Member.',
+        career: [
+          'Principal Architect, Google Cloud (5 years)',
+          'Lead Robotics Engineer, Boston Dynamics (4 years)',
+          'Data Scientist, Palantir (2 years)'
+        ]
       }
     },
     {
       roleNum: ExecutiveRole.CMO,
       title: 'CMO',
+      name: 'Elena Rostova',
       desc: 'Chief Marketing Officer',
       perk: t('hq.perk_cmo'),
       cost: 400000,
@@ -120,14 +152,20 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
       avatar: '/assets/executives/cmo.png',
       bio: {
         birth: '1983, London, UK',
-        edu: 'MA Marketing LSE',
-        exp: 'Crafted global rebranding for Apple & Nike. Specialist in consumer psychology.',
-        membership: 'Global Marketing Federation President.'
+        edu: 'MA Marketing & Communications LSE, MBA Harvard',
+        exp: 'Crafted global rebranding for Apple & Nike. Specialist in consumer behavior and digital trends.',
+        membership: 'Global Marketing Federation President, American Marketing Association.',
+        career: [
+          'Global Brand Director, Unilever (6 years)',
+          'Marketing Head EMEIA, Netflix (4 years)',
+          'Creative Director, Ogilvy (3 years)'
+        ]
       }
     },
     {
       roleNum: ExecutiveRole.CFO,
       title: 'CFO',
+      name: 'Julian Thorne',
       desc: 'Chief Financial Officer',
       perk: t('hq.perk_cfo'),
       cost: 500000,
@@ -135,14 +173,20 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
       avatar: '/assets/executives/cfo.png',
       bio: {
         birth: '1979, Singapore',
-        edu: 'BCom Sydney, CFA Charterholder',
-        exp: 'Led IPOs for 3 unicorn startups. Expert in aggressive tax optimization.',
-        membership: 'Financial Executives International.'
+        edu: 'BCom University of Sydney, CFA Charterholder, MFE Oxford',
+        exp: 'Led IPOs for 3 unicorn startups. Expert in aggressive tax optimization and capital structure.',
+        membership: 'Financial Executives International, G20 Financial Stability Board Advisor.',
+        career: [
+          'MD Investment Banking, Goldman Sachs (7 years)',
+          'Treasury Director, Shell (4 years)',
+          'Senior Auditor, Deloitte (3 years)'
+        ]
       }
     },
     {
       roleNum: ExecutiveRole.CHRO,
       title: 'CHRO',
+      name: 'Sophia Chen',
       desc: 'Chief Human Resources Officer',
       perk: t('hq.perk_chro'),
       cost: 350000,
@@ -150,9 +194,14 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
       avatar: '/assets/executives/chro.png',
       bio: {
         birth: '1981, Berlin, Germany',
-        edu: 'MSc Psychology Humboldt University',
-        exp: 'Innovated the "Infinite Talent" retention model used in top-tier firms.',
-        membership: 'International HR Excellence Council.'
+        edu: 'MSc Industrial Psychology Humboldt University, PhD Organizational Behavior',
+        exp: 'Innovated the "Infinite Talent" retention model. Specialist in executive coaching and M&A integration.',
+        membership: 'SHRM Executive Fellow, International HR Excellence Council.',
+        career: [
+          'VP People, SAP (5 years)',
+          'Chief Diversity Officer, Siemens (3 years)',
+          'HR Director, Lufthansa (4 years)'
+        ]
       }
     }
   ];
@@ -223,25 +272,7 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
   };
 
   const handleHire = (roleInfo: typeof ROLES[0]) => {
-    if (!playerCompanyId) return;
-    if (world.cash < roleInfo.cost * 100) {
-        window.dispatchEvent(new CustomEvent('notification', { detail: { message: t('finance.insufficient_funds'), type: 'error' } }));
-        return;
-    }
-    world.cash -= roleInfo.cost * 100;
-    const execId = addEntity(world.ecsWorld);
-    addComponent(world.ecsWorld, Executive, execId);
-    addComponent(world.ecsWorld, Company, execId);
-    Company.companyId[execId] = playerCompanyId;
-    Executive.role[execId] = roleInfo.roleNum;
-    Executive.expertiseManufacturing[execId] = roleInfo.skills.mfg;
-    Executive.expertiseRetailing[execId] = roleInfo.skills.ret;
-    Executive.expertiseRD[execId] = roleInfo.skills.randD;
-    Executive.expertiseMarketing[execId] = roleInfo.skills.mktg;
-    Executive.salary[execId] = roleInfo.cost * 100;
-    Executive.loyalty[execId] = 80;
-    if (onUpdate) onUpdate();
-    window.dispatchEvent(new CustomEvent('notification', { detail: { message: t('hq.hired_success', { title: roleInfo.title }), type: 'success' } }));
+    setRecruitmentRole(roleInfo);
   };
 
   const handleFire = (roleNum: number) => {
@@ -253,11 +284,30 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
     }
   };
 
+  const handleApproveBudget = (execId: number, reqAmount: number, title: string) => {
+    if (world.cash < reqAmount) {
+      window.dispatchEvent(new CustomEvent('notification', { detail: { message: t('finance.insufficient_funds'), type: 'error' } }));
+      return;
+    }
+    world.cash -= reqAmount;
+    DepartmentBudget.status[execId] = 2; // Approved
+    DepartmentBudget.approvedBudget[execId] = reqAmount;
+    if (onUpdate) onUpdate();
+    window.dispatchEvent(new CustomEvent('notification', { detail: { message: `Budget Approved for ${title}`, type: 'success' } }));
+  };
+
+  const handleRejectBudget = (execId: number, title: string) => {
+    DepartmentBudget.status[execId] = 3; // Rejected
+    if (onUpdate) onUpdate();
+    window.dispatchEvent(new CustomEvent('notification', { detail: { message: `Budget Rejected for ${title}`, type: 'warning' } }));
+  };
+
   const [selectedExec, setSelectedExec] = useState<typeof ROLES[0] | null>(null);
 
   const handleSetDividend = (bps: number) => {
-    // In a full implementation, this would update the Company component's dividend target
-    console.log(`Setting dividend target to ${bps} bps`);
+    if (!playerCompanyId) return;
+    Stock.dividend[playerCompanyId] = bps;
+    if (onUpdate) onUpdate();
     window.dispatchEvent(new CustomEvent('notification', { 
         detail: { message: `Board Decision: Dividend set to ${(bps / 100).toFixed(1)}%`, type: 'success' } 
     }));
@@ -282,6 +332,7 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
           <button className={`hq-tab ${activeTab === 'board' ? 'active' : ''}`} onClick={() => setActiveTab('board')}>{t('hq.tabs.board')}</button>
           <button className={`hq-tab ${activeTab === 'executives' ? 'active' : ''}`} onClick={() => setActiveTab('executives')}>{t('hq.tabs.executives')}</button>
           <button className={`hq-tab ${activeTab === 'workforce' ? 'active' : ''}`} onClick={() => setActiveTab('workforce')}>{t('hq.tabs.workforce')}</button>
+          <button className={`hq-tab ${activeTab === 'finance_market' ? 'active' : ''}`} onClick={() => setActiveTab('finance_market')}>Investor Relations</button>
           <button className={`hq-tab ${activeTab === 'policies' ? 'active' : ''}`} onClick={() => setActiveTab('policies')}>{t('hq.tabs.policies')}</button>
           <button className={`hq-tab ${activeTab === 'directives' ? 'active' : ''}`} onClick={() => setActiveTab('directives')}>{t('hq.tabs.directives')}</button>
         </div>
@@ -509,15 +560,18 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
                   const loyalty = isHired ? Executive.loyalty[entityId] : 0;
                   
                   return (
-                    <div key={role.roleNum} className={`executive-card ${isHired ? 'hired' : ''}`} onClick={() => setSelectedExec(role)}>
+                    <div key={role.roleNum} className={`executive-card ${isHired ? 'hired' : ''}`} onClick={() => setSelectedExec({
+                      ...role,
+                      name: isHired ? role.name : role.title 
+                    })}>
                       <div className="exec-avatar-container">
                         <div className="exec-avatar-frame">
                           <img src={role.avatar} alt={role.title} className="exec-avatar-image" />
                           {isHired && <div className="hired-indicator-badge">ACTIVE</div>}
                         </div>
                         <div className="exec-id-strip">
-                          <h3 className="exec-role">{role.title}</h3>
-                          <div className="exec-title">{role.desc}</div>
+                          <h3 className="exec-role">{isHired ? role.name : role.title}</h3>
+                          <div className="exec-title">{role.title} - {role.desc}</div>
                         </div>
                       </div>
                       
@@ -527,22 +581,65 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
                       </div>
 
                       {isHired && (
-                        <div className="exec-meta-stats">
-                          <div className="meta-stat">
-                            <div className="meta-info">
-                              <label>{t('hq.workforce.loyalty')}</label>
-                              <span>{loyalty}%</span>
+                        <>
+                          <div className="exec-meta-stats">
+                            <div className="meta-stat">
+                              <div className="meta-info">
+                                <label>{t('hq.workforce.loyalty')}</label>
+                                <span>{loyalty}%</span>
+                              </div>
+                              <div className="meta-bar-bg"><div className="meta-bar-fill loyalty" style={{ width: `${loyalty}%` }}></div></div>
                             </div>
-                            <div className="meta-bar-bg"><div className="meta-bar-fill loyalty" style={{ width: `${loyalty}%` }}></div></div>
+                            <div className="meta-stat">
+                                 <div className="meta-info">
+                                    <label>Budget KPI</label>
+                                    <span>{DepartmentBudget.performanceKpi[entityId] || 0}%</span>
+                                 </div>
+                                 <div className="meta-bar-bg"><div className="meta-bar-fill performance" style={{ width: `${DepartmentBudget.performanceKpi[entityId] || 0}%` }}></div></div>
+                            </div>
                           </div>
-                          <div className="meta-stat">
-                               <div className="meta-info">
-                                  <label>Performance</label>
-                                  <span>85%</span>
-                               </div>
-                               <div className="meta-bar-bg"><div className="meta-bar-fill performance" style={{ width: `85%` }}></div></div>
-                          </div>
-                        </div>
+
+                          {(() => {
+                            const bReq = DepartmentBudget.requestedBudget[entityId] || 0;
+                            const bApp = DepartmentBudget.approvedBudget[entityId] || 0;
+                            const bStat = DepartmentBudget.status[entityId] || 0;
+                            let statusClass = 'pending';
+                            let statusText = 'Pending Review';
+                            if (bStat === 2) { statusClass = 'approved'; statusText = 'Approved'; }
+                            else if (bStat === 3) { statusClass = 'rejected'; statusText = 'Rejected'; }
+                            
+                            return (
+                              <div className="department-budget-panel" onClick={(e) => e.stopPropagation()}>
+                                <div className="budget-header">
+                                  <span className="label">Q3 Budget</span>
+                                  <span className={`status ${statusClass}`}>{statusText}</span>
+                                </div>
+                                <div className="budget-amounts">
+                                  <span className="req-amt">${Math.floor((bStat === 2 ? bApp : bReq) / 100).toLocaleString()}</span>
+                                  <span className="prev-amt">Last Q: ${(role.cost * 3.8).toLocaleString()}</span>
+                                </div>
+                                {bStat === 1 && (
+                                  <div className="budget-actions">
+                                    <button className="btn-approve" onClick={(e) => { e.stopPropagation(); handleApproveBudget(entityId, bReq, role.title); }}>Approve</button>
+                                    <button className="btn-reject" onClick={(e) => { e.stopPropagation(); handleRejectBudget(entityId, role.title); }}>Reject</button>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
+
+                          {/* Role Specific Actions */}
+                          {role.roleNum === ExecutiveRole.CFO && (
+                            <button className="premium-btn primary" style={{ width: '100%', marginTop: '10px' }} onClick={(e) => { e.stopPropagation(); setShowFinanceChild(true); }}>
+                              Manage Debt & Financing
+                            </button>
+                          )}
+                          {role.roleNum === ExecutiveRole.CMO && (
+                            <button className="premium-btn primary" style={{ width: '100%', marginTop: '10px' }} onClick={(e) => { e.stopPropagation(); setShowMarketingChild(true); }}>
+                              Launch PR Campaigns
+                            </button>
+                          )}
+                        </>
                       )}
 
                       {!isHired && (
@@ -592,6 +689,7 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
 
           {activeTab === 'workforce' && (
             <div className="tab-pane animate-fadeIn">
+              {/* Existing Workforce Code */}
               <div className="workforce-governance-layout">
                 <div className="workforce-metrics-sidebar">
                   <div className="glass-card stat-panel highlight-blue">
@@ -660,46 +758,120 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
               </div>
             </div>
           )}
+
+
+          {activeTab === 'finance_market' && (
+            <div className="tab-pane animate-fadeIn">
+              <div className="finance-market-layout">
+                <div className="glass-card stock-ticker-card">
+                   <div className="ticker-header">
+                      <div className="symbol">MMGL <span className="exchange">NYSE</span></div>
+                      <div className="price">$124.50 <span className="change positive">+2.4%</span></div>
+                   </div>
+                   <div className="mini-chart-placeholder">
+                      {/* Placeholder for market cap history chart */}
+                      <div className="chart-mockup"></div>
+                   </div>
+                </div>
+
+                <div className="market-meta-grid">
+                   <div className="glass-card meta-box">
+                      <label>Market Cap</label>
+                      <div className="val">${(boardData.marketCap / 1000000).toFixed(1)}M</div>
+                   </div>
+                   <div className="glass-card meta-box">
+                      <label>P/E Ratio</label>
+                      <div className="val">{boardData.peRatio.toFixed(1)}x</div>
+                   </div>
+                   <div className="glass-card meta-box">
+                      <label>Div. Yield</label>
+                      <div className="val">{(boardData.dividendBps / 100).toFixed(1)}%</div>
+                   </div>
+                   <div className="glass-card meta-box">
+                      <label>Volatility</label>
+                      <div className="val">Medium</div>
+                   </div>
+                </div>
+
+                <div className="investor-actions glass-card">
+                   <h3 className="section-title-premium">Investor Relations</h3>
+                   <div className="action-row">
+                      <button className="btn-action-premium" onClick={() => setShowFinanceChild(true)}>Issue Corporate Bonds</button>
+                      <button className="btn-action-premium" onClick={() => window.dispatchEvent(new CustomEvent('notification', { detail: { message: 'Earnings Call scheduled for next quarter.', type: 'info' } }))}>Schedule Earnings Call</button>
+                      <button className="btn-action-premium" onClick={() => window.dispatchEvent(new CustomEvent('notification', { detail: { message: 'Stock Buyback requires board approval.', type: 'warning' } }))}>Stock Buyback Program</button>
+                   </div>
+                </div>
+              </div>
+            </div>
+          )}
+
         </div>
         
         {selectedExec && (
           <div className="exec-dossier-overlay animate-fadeIn" onClick={() => setSelectedExec(null)}>
             <div className="exec-dossier-modal glass-card" onClick={(e) => e.stopPropagation()}>
-              <div className="dossier-header" style={{ backgroundImage: `url(${selectedExec.avatar === '/assets/executives/ceo.png' ? (world.playerProfile?.avatar || selectedExec.avatar) : selectedExec.avatar})` }}>
-                <div className="dossier-header-overlay">
-                  <div className="dossier-id-main">
-                    <h2>{selectedExec.title === 'ceo' || selectedExec.title === 'CEO' || selectedExec.title === world.playerProfile?.name ? (world.playerProfile?.name || "Sarah Janssen") : selectedExec.title}</h2>
-                    <span className="role-tag">{selectedExec.desc}</span>
-                  </div>
-                  <button className="close-dossier" onClick={() => setSelectedExec(null)}>✕</button>
-                </div>
+              <div className="dossier-header-compact">
+                 <button className="close-dossier" onClick={() => setSelectedExec(null)}>✕</button>
               </div>
               
               <div className="dossier-body">
-                <div className="dossier-section">
-                  <h4 className="label-dim">PERSONAL DATA</h4>
-                  <p><strong>Born:</strong> {selectedExec.bio.birth}</p>
-                  <p><strong>Education:</strong> {selectedExec.bio.edu}</p>
-                </div>
+                <div className="dossier-layout-split">
+                  <div className="dossier-left-sidebar">
+                    <div className="dossier-photo-frame">
+                      <img src={selectedExec.avatar} alt="Profile" />
+                    </div>
+                    <div className="dossier-primary-id">
+                        <h2 className="dossier-name-text">
+                          {(selectedExec as any).title === 'CEO' || (selectedExec as any).title === 'ceo' || (selectedExec as any).title === world.playerProfile?.name 
+                            ? (world.playerProfile?.name || "Sarah Janssen") 
+                            : ((selectedExec as any).name || (selectedExec as any).title)}
+                        </h2>
+                      <h3 className="dossier-role-text">{selectedExec.desc}</h3>
+                    </div>
+                    
+                    <div className="dossier-info-block">
+                      <h4 className="block-label">Focus</h4>
+                      <p>{selectedExec.bio.exp}</p>
+                    </div>
 
-                <div className="dossier-section">
-                  <h4 className="label-dim">PROFESSIONAL FOOTPRINT</h4>
-                  <p>{selectedExec.bio.exp}</p>
-                </div>
-
-                <div className="dossier-section">
-                  <h4 className="label-dim">AFFILIATIONS</h4>
-                  <p>{selectedExec.bio.membership}</p>
-                </div>
-
-                <div className="dossier-stats-grid">
-                  <div className="skill-box">
-                    <label>Leadership</label>
-                    <div className="skill-bar-bg"><div className="skill-bar-fill" style={{ width: '88%', background: '#3b82f6' }}></div></div>
+                    <div className="dossier-info-block">
+                      <h4 className="block-label">Personal</h4>
+                      <p><strong>Born:</strong> {selectedExec.bio.birth}</p>
+                      <p><strong>Edu:</strong> {selectedExec.bio.edu}</p>
+                    </div>
                   </div>
-                  <div className="skill-box">
-                    <label>Strategic Insight</label>
-                    <div className="skill-bar-bg"><div className="skill-bar-fill" style={{ width: '92%', background: '#10b981' }}></div></div>
+
+                  <div className="dossier-right-content">
+                    <div className="dossier-content-section">
+                      <h4 className="block-label">Career History</h4>
+                      <div className="career-history-list">
+                        {selectedExec.bio.career?.map((item: string, i: number) => (
+                          <div key={i} className="history-item">
+                            <span className="history-dot"></span>
+                            <span className="history-text">{item}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="dossier-content-section">
+                      <h4 className="block-label">Professional Index</h4>
+                      <div className="professional-stats-grid">
+                        <div className="index-box">
+                          <label>Leadership</label>
+                          <div className="index-track"><div className="index-fill" style={{ width: '88%', background: 'linear-gradient(90deg, #3b82f6, #60a5fa)' }}></div></div>
+                        </div>
+                        <div className="index-box">
+                          <label>Strategy</label>
+                          <div className="index-track"><div className="index-fill" style={{ width: '92%', background: 'linear-gradient(90deg, #10b981, #34d399)' }}></div></div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="dossier-content-section">
+                      <h4 className="block-label">Memberships</h4>
+                      <p className="membership-text">{selectedExec.bio.membership}</p>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -707,6 +879,29 @@ export function HQDashboard({ world, onClose, onUpdate }: HQDashboardProps) {
           </div>
         )}
       </div>
+      
+      {/* Sub-Panel Overlay System */}
+      {(showFinanceChild || showMarketingChild || recruitmentRole) && (
+        <div className="hq-subpanel-overlay animate-fadeIn">
+          {showFinanceChild && (
+             <FinancialDashboard world={world} onClose={() => setShowFinanceChild(false)} />
+          )}
+          {showMarketingChild && (
+             <MarketingDashboard world={world} onClose={() => setShowMarketingChild(false)} />
+          )}
+          {recruitmentRole && (
+             <RecruitmentDashboard 
+                world={world} 
+                roleData={recruitmentRole} 
+                onClose={() => setRecruitmentRole(null)} 
+                onHire={() => {
+                   setRecruitmentRole(null);
+                   if (onUpdate) onUpdate();
+                }} 
+             />
+          )}
+        </div>
+      )}
     </div>
   );
 }

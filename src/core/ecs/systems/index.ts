@@ -14,7 +14,10 @@ export * from './WarehouseSystem';
 export * from './EventSystem';
 export * from './AcquisitionSystem';
 export * from './BoardObjectiveSystem';
-export * from './PricingSystem';
+export * from './PRSystem';
+export * from './HiringSystem';
+export * from './LifestyleSystem';
+export * from './CareerSystem';
 
 // Re-export tech alert helpers from TechSystem
 export { getTechAlertsForCompany, hasTechAlert, getTechGapInfo } from './TechSystem';

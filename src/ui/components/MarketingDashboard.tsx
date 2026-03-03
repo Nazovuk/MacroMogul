@@ -7,7 +7,13 @@ import {
   Company,
   MarketingOffice,
   ProductBrand,
+  PublicTrust,
+  PRCampaign,
+  PlayerCharacter,
+  DepartmentBudget
 } from '../../core/ecs/components';
+import { addComponent, addEntity } from 'bitecs';
+import { CRISIS_TYPES } from '../../core/ecs/systems/PRSystem';
 import './MarketingDashboard.css';
 
 interface MarketingDashboardProps {
@@ -38,12 +44,12 @@ interface Campaign {
 
 export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<'overview' | 'brands' | 'campaigns' | 'intelligence'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'brands' | 'campaigns' | 'pr' | 'intelligence'>('overview');
 
   const playerCompanyId = useMemo(() => Company.companyId[world.playerEntityId], [world.playerEntityId]);
 
   const marketingData = useMemo(() => {
-    if (!playerCompanyId) return { brands: [], campaigns: [], globalRep: 0, totalSpend: 0, totalReach: 0 };
+    if (!playerCompanyId) return { brands: [], campaigns: [], prCampaigns: [], publicTrust: null, globalRep: 0, totalSpend: 0, totalReach: 0 };
 
     // 1. Get Brands
     const brandQuery = defineQuery([ProductBrand]);
@@ -82,11 +88,36 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
       };
     });
 
+    // 3. Get Public Trust & PR info
+    const trustQuery = defineQuery([Company, PublicTrust]);
+    const trustEntity = trustQuery(world.ecsWorld).find(id => Company.companyId[id] === playerCompanyId);
+    let publicTrust = null;
+    if (trustEntity !== undefined) {
+       publicTrust = {
+          score: PublicTrust.trustScore[trustEntity],
+          controversy: PublicTrust.controversyLevel[trustEntity],
+          crisisId: PublicTrust.activeCrisisId[trustEntity],
+          crisisDuration: PublicTrust.crisisDuration[trustEntity]
+       };
+    }
+
+    const prCampaignQuery = defineQuery([Company, PRCampaign]);
+    const prCampaignEntities = prCampaignQuery(world.ecsWorld).filter(id => Company.companyId[id] === playerCompanyId);
+    
+    const prCampaigns = prCampaignEntities.map(id => ({
+        id,
+        type: PRCampaign.campaignType[id],
+        budget: PRCampaign.monthlyBudget[id],
+        monthsRemaining: PRCampaign.monthsRemaining[id],
+        effectiveness: PRCampaign.effectiveness[id]
+    }));
+
     const globalRep = Company.reputation[world.playerEntityId] || 50;
     const totalSpend = campaigns.reduce((sum, c) => sum + c.spending, 0);
     const totalReach = campaigns.reduce((sum, c) => sum + c.reach, 0);
+    const prSpend = prCampaigns.reduce((sum, c) => sum + c.budget, 0);
 
-    return { brands, campaigns, globalRep, totalSpend, totalReach };
+    return { brands, campaigns, prCampaigns, publicTrust, globalRep, totalSpend: totalSpend + prSpend, totalReach };
   }, [world, world.tick, playerCompanyId]);
 
   const pricingPower = useMemo(() => {
@@ -95,6 +126,51 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
     // Loyalty 0-100 maps to 100-150% pricing power
     return Math.floor(100 + (avgLoyalty / 2));
   }, [marketingData.brands]);
+
+  // Phase 4: Department Budget Logic
+  const roleLevel = useMemo(() => {
+    return PlayerCharacter.employerCompanyId[world.playerEntityId] > 0 
+           ? PlayerCharacter.currentRoleLevel[world.playerEntityId] 
+           : 5;
+  }, [world.playerEntityId]);
+
+  const availableFunds = useMemo(() => {
+     if (roleLevel < 5 && playerCompanyId) {
+        // Find the DepartmentBudget for CMO (Role 3)
+        const execQuery = defineQuery([DepartmentBudget]);
+        const execEntities = execQuery(world.ecsWorld);
+        for (const eid of execEntities) {
+          if (DepartmentBudget.companyId[eid] === playerCompanyId && DepartmentBudget.role[eid] === 3) {
+            // Funds available to spend is approvedBudget - spentBudget
+            const approved = DepartmentBudget.approvedBudget[eid] || 0;
+            const spent = DepartmentBudget.spentBudget[eid] || 0;
+            return Math.max(0, approved - spent);
+          }
+        }
+        return 0; // No budget found
+     }
+     return world.cash; // CEO or Founder
+  }, [roleLevel, playerCompanyId, world.cash, world.tick]);
+
+  const handleSpend = (amount: number) => {
+     if (availableFunds < amount) return false;
+     
+     if (roleLevel < 5 && playerCompanyId) {
+        // Record spending on the DepartmentBudget entity
+        const execQuery = defineQuery([DepartmentBudget]);
+        const execEntities = execQuery(world.ecsWorld);
+        for (const eid of execEntities) {
+          if (DepartmentBudget.companyId[eid] === playerCompanyId && DepartmentBudget.role[eid] === 3) {
+            DepartmentBudget.spentBudget[eid] += amount;
+            return true;
+          }
+        }
+        return false;
+     } else {
+        world.cash -= amount;
+        return true;
+     }
+  };
 
   return (
     <div className="marketing-dashboard-overlay">
@@ -114,10 +190,18 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
         {/* Global KPIs */}
         <div className="marketing-kpi-bar">
           <div className="kpi-card">
+            <span className="kpi-label">Halkın Güveni (Public Trust)</span>
+            {marketingData.publicTrust ? (
+              <span className={`kpi-value ${marketingData.publicTrust.score > 70 ? 'success' : marketingData.publicTrust.score < 40 ? 'danger' : 'highlight'}`}>
+                {Math.floor(marketingData.publicTrust.score)}%
+              </span>
+            ) : (
+              <span className="kpi-value highlight">50%</span>
+            )}
+          </div>
+          <div className="kpi-card">
             <span className="kpi-label">{t('pazarlama.global_itibar', 'Kurumsal İtibar')}</span>
-            <span className={`kpi-value ${marketingData.globalRep > 70 ? 'success' : marketingData.globalRep < 40 ? 'danger' : 'highlight'}`}>
-              {Math.floor(marketingData.globalRep)}%
-            </span>
+            <span className="kpi-value highlight">{Math.floor(marketingData.globalRep)}%</span>
           </div>
           <div className="kpi-card">
             <span className="kpi-label">{t('pazarlama.pricing_power', 'Fiyatlandırma Gücü')}</span>
@@ -131,6 +215,10 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
             <span className="kpi-label">{t('pazarlama.monthly_budget', 'Aylık Bütçe')}</span>
             <span className="kpi-value">${(marketingData.totalSpend / 100000).toLocaleString()}K</span>
           </div>
+          <div className="kpi-card" style={{ borderLeft: '1px solid rgba(255,255,255,0.1)', paddingLeft: '15px' }}>
+            <span className="kpi-label">{roleLevel < 5 ? 'Departman Bütçesi' : 'Şirket Kasası'}</span>
+            <span className="kpi-value" style={{ color: '#10b981' }}>${(availableFunds / 100).toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+          </div>
         </div>
         
         {/* Tabs */}
@@ -142,7 +230,10 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
             {t('pazarlama.portfoy', 'Ürün Portföyü')} ({marketingData.brands.length})
           </button>
           <button className={activeTab === 'campaigns' ? 'active' : ''} onClick={() => setActiveTab('campaigns')}>
-            {t('pazarlama.kampanyalar', 'Aktif Kampanyalar')} ({marketingData.campaigns.length})
+            {t('pazarlama.kampanyalar', 'Ürün Kampanyaları')} ({marketingData.campaigns.length})
+          </button>
+          <button className={activeTab === 'pr' ? 'active' : ''} onClick={() => setActiveTab('pr')} style={{ color: marketingData.publicTrust?.crisisId ? '#ef4444' : ''}}>
+            Halkla İlişkiler & Kriz {marketingData.publicTrust?.crisisId ? '⚠️' : ''}
           </button>
           <button className={activeTab === 'intelligence' ? 'active' : ''} onClick={() => setActiveTab('intelligence')}>
             {t('pazarlama.intelligence', 'Pazar İstihbaratı')}
@@ -246,6 +337,132 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
                </div>
             </div>
           )}
+
+          {activeTab === 'pr' && (
+             <div className="pr-dashboard">
+                <div className="pr-header" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+                   {/* Trust Health */}
+                   <div className="glass-panel" style={{ padding: '20px' }}>
+                      <h3 style={{ color: '#94a3b8', marginBottom: '15px' }}>Marka Sağlığı</h3>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                         <span>Halkın Güveni (Trust)</span>
+                         <span className={marketingData.publicTrust?.score && marketingData.publicTrust.score > 60 ? 'success' : 'danger'} style={{ fontSize: '1.5rem', fontWeight: 800 }}>
+                            {Math.floor(marketingData.publicTrust?.score || 50)}%
+                         </span>
+                      </div>
+                      <div className="progress-bar-bg" style={{ height: '10px', marginBottom: '20px' }}>
+                         <div className="progress-bar-fill" style={{ width: `${marketingData.publicTrust?.score || 50}%`, background: (marketingData.publicTrust?.score || 50) > 60 ? '#10b981' : '#ef4444' }}></div>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                         <span>Kontroversiyel Durum (Controversy)</span>
+                         <span className={marketingData.publicTrust?.controversy && marketingData.publicTrust.controversy > 20 ? 'danger' : 'success'} style={{ fontSize: '1.2rem', fontWeight: 800 }}>
+                            {Math.floor(marketingData.publicTrust?.controversy || 0)}%
+                         </span>
+                      </div>
+                      <div className="progress-bar-bg" style={{ height: '10px' }}>
+                         <div className="progress-bar-fill" style={{ width: `${marketingData.publicTrust?.controversy || 0}%`, background: '#f59e0b' }}></div>
+                      </div>
+                   </div>
+
+                   {/* Active Crisis Alert */}
+                   <div className="glass-panel" style={{ padding: '20px', border: marketingData.publicTrust?.crisisId ? '1px solid #ef4444' : '1px solid rgba(255,255,255,0.05)' }}>
+                      <h3 style={{ color: marketingData.publicTrust?.crisisId ? '#ef4444' : '#94a3b8', marginBottom: '15px' }}>
+                         {marketingData.publicTrust?.crisisId ? '⚠️ AKTİF KRİZ' : 'Kriz Durumu'}
+                      </h3>
+                      {marketingData.publicTrust?.crisisId && marketingData.publicTrust.crisisId > 0 ? (
+                         <div>
+                            <div style={{ fontWeight: 800, fontSize: '1.2rem', marginBottom: '10px' }}>
+                               {CRISIS_TYPES[marketingData.publicTrust.crisisId as keyof typeof CRISIS_TYPES]?.name}
+                            </div>
+                            <p style={{ color: '#cbd5e1', fontSize: '0.9rem', marginBottom: '15px' }}>
+                               {CRISIS_TYPES[marketingData.publicTrust.crisisId as keyof typeof CRISIS_TYPES]?.message}
+                            </p>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#94a3b8' }}>
+                               <span>Kalan Süre: {marketingData.publicTrust.crisisDuration} Ay</span>
+                               <span>Etki: Yüksek</span>
+                            </div>
+                         </div>
+                      ) : (
+                         <div className="premium-empty-state" style={{ padding: '20px 0' }}>
+                            <span className="empty-icon">🛡️</span>
+                            <p>Şirket şu anda herhangi bir kriz veya skandal ile karşı karşıya değil.</p>
+                         </div>
+                      )}
+                   </div>
+                </div>
+
+                {/* Response Actions */}
+                <h3 style={{ color: '#cbd5e1', marginBottom: '15px' }}>Halkla İlişkiler Kampanyaları</h3>
+                <div className="pr-actions-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '15px' }}>
+                   
+                   {/* Campaign 1 */}
+                   <div className="glass-panel" style={{ padding: '15px' }}>
+                      <h4 style={{ color: '#3b82f6', marginBottom: '10px' }}>CSR / Sosyal Sorumluluk</h4>
+                      <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '15px', height: '40px' }}>Çevreci ve toplumsal projelerle halkın güvenini uzun vadede artırın.</p>
+                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                         <span style={{ fontWeight: 700 }}>$500K / Ay</span>
+                         <button className="premium-btn primary" onClick={() => {
+                             if (!playerCompanyId || !handleSpend(500000)) return;
+                             const cId = addEntity(world.ecsWorld);
+                             addComponent(world.ecsWorld, Company, cId);
+                             addComponent(world.ecsWorld, PRCampaign, cId);
+                             Company.companyId[cId] = playerCompanyId;
+                             PRCampaign.companyId[cId] = playerCompanyId;
+                             PRCampaign.campaignType[cId] = 1; // CSR
+                             PRCampaign.monthlyBudget[cId] = 500000;
+                             PRCampaign.monthsRemaining[cId] = 6;
+                             PRCampaign.effectiveness[cId] = 10;
+                             window.dispatchEvent(new CustomEvent('notification', { detail: { message: 'CSR Kampanyası Başlatıldı.', type: 'success' } }));
+                         }}>Kampanya Başlat</button>
+                      </div>
+                   </div>
+
+                   {/* Campaign 2 */}
+                   <div className="glass-panel" style={{ padding: '15px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+                      <h4 style={{ color: '#ef4444', marginBottom: '10px' }}>Damage Control (Hasar Kontrol)</h4>
+                      <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '15px', height: '40px' }}>Kriz anında medyayı yöneterek Controversy (Söylenti) seviyesini hızla düşürün.</p>
+                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                         <span style={{ fontWeight: 700 }}>$1.5M / Ay</span>
+                         <button className="premium-btn" style={{ background: 'rgba(239, 68, 68, 0.2)', border: '1px solid #ef4444', color: '#fff' }} onClick={() => {
+                             if (!playerCompanyId || !handleSpend(1500000)) return;
+                             const cId = addEntity(world.ecsWorld);
+                             addComponent(world.ecsWorld, Company, cId);
+                             addComponent(world.ecsWorld, PRCampaign, cId);
+                             Company.companyId[cId] = playerCompanyId;
+                             PRCampaign.companyId[cId] = playerCompanyId;
+                             PRCampaign.campaignType[cId] = 2; // Damage Control
+                             PRCampaign.monthlyBudget[cId] = 1500000;
+                             PRCampaign.monthsRemaining[cId] = 3;
+                             PRCampaign.effectiveness[cId] = 30; // High controversy reduction
+                             window.dispatchEvent(new CustomEvent('notification', { detail: { message: 'Hasar Kontrol Operasyonu Başladı.', type: 'warning' } }));
+                         }}>Krize Müdahale</button>
+                      </div>
+                   </div>
+
+                </div>
+
+                {/* Active PR Campaigns Feed */}
+                {marketingData.prCampaigns.length > 0 && (
+                   <div style={{ marginTop: '20px' }}>
+                      <h4 style={{ color: '#cbd5e1', marginBottom: '10px' }}>Devam Eden PR Çalışmaları</h4>
+                      {marketingData.prCampaigns.map(c => (
+                         <div key={c.id} className="glass-panel" style={{ padding: '10px 15px', marginBottom: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div>
+                               <span className="status-active" style={{ fontSize: '0.75rem', padding: '2px 6px', borderRadius: '4px', marginRight: '10px' }}>AKTİF</span>
+                               <span style={{ fontWeight: 600 }}>{c.type === 1 ? 'Sosyal Sorumluluk (CSR)' : c.type === 2 ? 'Hasar Kontrolü' : 'PR Çalışması'}</span>
+                            </div>
+                            <div style={{ display: 'flex', gap: '20px', fontSize: '0.85rem', color: '#94a3b8' }}>
+                               <span>Kalan Süre: {c.monthsRemaining} Ay</span>
+                               <span>Aylık Bütçe: ${(c.budget / 1000).toFixed(0)}K</span>
+                            </div>
+                         </div>
+                      ))}
+                   </div>
+                )}
+             </div>
+          )}
+
         </div>
       </div>
     </div>
