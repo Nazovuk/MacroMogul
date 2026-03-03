@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+PROPOSED=".antigravity/DEV_LOG.proposed.md"
+ACTIVE=".antigravity/DEV_LOG.md"
+
+if [ ! -f "$PROPOSED" ]; then
+  echo "ERROR: $PROPOSED not found."
+  exit 1
+fi
+
+# unlock active if locked
+chmod u+w "$ACTIVE" 2>/dev/null || true
+
+# promote proposed -> active
+cp "$PROPOSED" "$ACTIVE"
+
+git add "$ACTIVE"
+git commit -m "chore(devlog): approve proposed DEV_LOG" || true
+
+# re-lock
+chmod a-w "$ACTIVE" 2>/dev/null || true
+
+echo "OK: Approved and locked $ACTIVE"

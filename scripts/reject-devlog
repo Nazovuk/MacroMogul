@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+PROPOSED=".antigravity/DEV_LOG.proposed.md"
+if [ -f "$PROPOSED" ]; then
+  rm -f "$PROPOSED"
+  echo "OK: Rejected and removed $PROPOSED"
+else
+  echo "OK: Nothing to reject (no $PROPOSED)."
+fi
