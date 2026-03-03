@@ -30,3 +30,5 @@ BOOTSTRAP SEQUENCE (MANDATORY)
 5) If DEV_LOG.md conflicts with repo appearance, DEV_LOG.md ALWAYS wins.
 6) Before any edit: restate Current goal + Next task from DEV_LOG.md and wait for user approval.
 
+7) Only resume work from a git tag named MM_CHECKPOINT_* or the latest commit that modified .antigravity/DEV_LOG.md. Otherwise STOP.
+
