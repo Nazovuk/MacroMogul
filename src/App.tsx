@@ -11,7 +11,8 @@ import {
   createCompany,
   hireRandomExecutive,
 } from './core/ecs/world';
-import { Finances } from './core/ecs/components';
+import { Finances, PlayerCharacter, Company, Stock } from './core/ecs/components';
+import { addEntity, addComponent, defineQuery } from 'bitecs';
 import { TopBar } from './ui/hud/TopBar';
 import { StockTicker } from './ui/hud/StockTicker';
 import { BottomToolbar } from './ui/hud/BottomToolbar';
@@ -33,6 +34,7 @@ import { SettingsModal } from './ui/components/SettingsModal';
 import { NotificationToast } from './ui/components/NotificationToast';
 import { LogisticsDashboard } from './ui/components/LogisticsDashboard';
 import { HQDashboard } from './ui/components/HQDashboard';
+import { CareerDashboard } from './ui/components/CareerDashboard';
 import { AcquisitionDashboard } from './ui/components/AcquisitionDashboard';
 import { PricingDashboard } from './ui/components/PricingDashboard';
 import { MarketingDashboard } from './ui/components/MarketingDashboard';
@@ -67,6 +69,7 @@ function App() {
   const [showAcquisitionDashboard, setShowAcquisitionDashboard] = useState(false);
   const [showPricingDashboard, setShowPricingDashboard] = useState(false);
   const [showMarketingDashboard, setShowMarketingDashboard] = useState(false);
+  const [showHRDashboard, setShowHRDashboard] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [selectedBuildingToBuild, setSelectedBuildingToBuild] = useState<BuildingData | null>(null);
   const [selectedEntityId, setSelectedEntityId] = useState<number | null>(null);
@@ -128,17 +131,55 @@ function App() {
         createCity(newWorld, mapX, mapY, index + 1, population);
       });
 
-      console.log(`[App] Creating Player Company...`);
+      console.log(`[App] Creating Player Entity...`);
       // Adjust start cash based on mode and background
       let finalStartCash = startCash;
-      if (playerProfile?.mode === 'career') {
-        finalStartCash = 50000; // Start with $50k in Career mode
-      }
-      if (playerProfile?.background === 'mba') {
-        finalStartCash *= 1.2;
+      let isCareer = playerProfile?.mode === 'career';
+      let employerId = 0;
+      let departmentId = 1; // Default Marketing
+      let baseSalary = 3000;
+
+      if (isCareer) {
+        finalStartCash = 50000; // Start with $50k personal cash in Career mode
+        if (playerProfile?.background === 'mba') {
+           finalStartCash = 60000;
+           departmentId = 3; // Finance
+           baseSalary = 4000;
+        } else if (playerProfile?.background === 'coder') {
+           departmentId = 2; // R&D
+        }
+        
+        // Spawn AI Employer
+        console.log(`[App] Spawning AI Employer (GlobalCorp AI)...`);
+        employerId = createAICompany(newWorld, "GlobalCorp AI", 100000000); // 1M USD in cents
+      } else {
+        if (playerProfile?.background === 'mba') {
+          finalStartCash *= 1.2;
+        }
       }
       
-      const playerEntity = createCompany(newWorld, finalStartCash * 100, playerProfile?.name || "Player Corp");
+      let playerEntity;
+      if (isCareer) {
+         // Player is just an employee, NOT a Company entity
+         playerEntity = addEntity(newWorld.ecsWorld);
+         addComponent(newWorld.ecsWorld, PlayerCharacter, playerEntity);
+         PlayerCharacter.employerCompanyId[playerEntity] = employerId;
+         PlayerCharacter.currentRoleLevel[playerEntity] = 1; // Junior
+         PlayerCharacter.departmentId[playerEntity] = departmentId;
+         PlayerCharacter.personalCash[playerEntity] = finalStartCash;
+         PlayerCharacter.careerPoints[playerEntity] = 0;
+         PlayerCharacter.monthlySalary[playerEntity] = baseSalary;
+         PlayerCharacter.sharesOwned[playerEntity] = 0;
+         PlayerCharacter.boardApproval[playerEntity] = 50;
+         PlayerCharacter.sanity[playerEntity] = 100;
+         PlayerCharacter.networkingPoints[playerEntity] = 10;
+         PlayerCharacter.familyRelation[playerEntity] = 80;
+         PlayerCharacter.legalHeat[playerEntity] = 0;
+      } else {
+         // Standard CEO Mode: Player IS the Company
+         playerEntity = createCompany(newWorld, finalStartCash * 100, playerProfile?.name || "Player Corp");
+      }
+
       newWorld.playerEntityId = playerEntity;
       newWorld.playerProfile = {
         ...playerProfile,
@@ -197,6 +238,53 @@ function App() {
     setShowOverlayMenu(false);
     setShowWorldMap(true);
     setSelectedEntityId(null); // Close firm detail panel
+  };
+
+  const handleStartupSpinoff = () => {
+    if (!world || !world.playerEntityId) return;
+    
+    const pid = world.playerEntityId;
+    const isEmployee = PlayerCharacter.employerCompanyId[pid] > 0;
+    if (!isEmployee) return;
+
+    const employerId = PlayerCharacter.employerCompanyId[pid];
+    let liquidatedStockValue = 0;
+    
+    const companyQuery = defineQuery([Company]);
+    const allCos = companyQuery(world.ecsWorld);
+    for (const c of allCos) {
+      if (Company.companyId[c] === employerId) {
+         // Market cap might not be initialized, fallback to shares * price
+         const marketCap = Company.marketCap[c] || (Stock.sharePrice[c] * Stock.sharesOutstanding[c]);
+         const sharePct = PlayerCharacter.sharesOwned[pid] / 100;
+         liquidatedStockValue = marketCap * sharePct;
+         break;
+      }
+    }
+    
+    // Spinoff starting capital = Personal Cash + Liquidated Stock Value
+    const personalCashCents = PlayerCharacter.personalCash[pid] * 100;
+    const startingCapitalCents = personalCashCents + liquidatedStockValue;
+
+    console.log(`[App] Startup Spinoff! Liquidating shares for $${(liquidatedStockValue/100).toFixed(2)} and combining with $${PlayerCharacter.personalCash[pid]} personal cash.`);
+
+    const newCompanyEntity = createCompany(world, startingCapitalCents, `${world.playerProfile?.name || "Player"}'s Startup`);
+    
+    // Convert player character entity to a former employee
+    PlayerCharacter.employerCompanyId[pid] = 0;
+    PlayerCharacter.currentRoleLevel[pid] = 5;
+    PlayerCharacter.personalCash[pid] = 0;
+    PlayerCharacter.sharesOwned[pid] = 0;
+    
+    // Transition game world
+    const newWorld = { ...world };
+    newWorld.playerEntityId = newCompanyEntity; // Transition to standard CEO mode
+    if (newWorld.playerProfile) {
+      newWorld.playerProfile.mode = 'ceo';
+      newWorld.playerProfile.level = 10;
+    }
+
+    setWorld(newWorld);
   };
   
   const handleUpgradeBuilding = (entityId: number) => {
@@ -400,6 +488,9 @@ function App() {
     );
   }
 
+  const isEmployeeHUD = world?.playerProfile?.mode === 'career' && world?.playerEntityId;
+  const displayCash = isEmployeeHUD ? PlayerCharacter.personalCash[world.playerEntityId] : (world?.cash || 0);
+
   return (
     <div className="app">
       <NotificationToast />
@@ -410,7 +501,7 @@ function App() {
           year: world?.year || 2024,
         }}
         tick={world?.tick || 0}
-        cash={world?.cash || 0}
+        cash={displayCash}
         onPause={handlePause}
         onSpeedChange={handleSpeedChange}
         currentSpeed={gameSpeed}
@@ -534,13 +625,13 @@ function App() {
                   setShowWorldMap(false);
                   return;
                }
-               
+
                setIsTraveling(true);
                setShowWorldMap(false);
-               
+
                // Fake travel delay
                await new Promise(r => setTimeout(r, 1000));
-               
+
                setCurrentCityId(cityId);
                setIsTraveling(false);
              }}
@@ -580,11 +671,23 @@ function App() {
       )}
 
       {showFinancialDashboard && world && (
-          <FinancialDashboard
-             world={world}
-             onClose={() => setShowFinancialDashboard(false)}
-             onUpdate={() => setWorld({ ...world })}
-          />
+          (() => {
+             const pid = world.playerEntityId;
+             const isEmployee = pid > 0 && PlayerCharacter.employerCompanyId[pid] > 0;
+             const roleLevel = isEmployee ? (PlayerCharacter.currentRoleLevel[pid] || 1) : 5;
+             const deptId = isEmployee ? (PlayerCharacter.departmentId[pid] || 1) : 0;
+             
+             if (roleLevel >= 5 || (roleLevel === 4 && deptId === 3)) {
+                 return (
+                     <FinancialDashboard
+                        world={world}
+                        onClose={() => setShowFinancialDashboard(false)}
+                        onUpdate={() => setWorld({ ...world })}
+                     />
+                 );
+             }
+              return null;
+          })()
       )}
 
       {showStockTrading && world && (
@@ -602,39 +705,113 @@ function App() {
       )}
 
       {showLogisticsDashboard && world && (
-          <LogisticsDashboard
-             world={world}
-             onClose={() => setShowLogisticsDashboard(false)}
-          />
+          (() => {
+             const pid = world.playerEntityId;
+             const isEmployee = pid > 0 && PlayerCharacter.employerCompanyId[pid] > 0;
+             const roleLevel = isEmployee ? (PlayerCharacter.currentRoleLevel[pid] || 1) : 5;
+             const deptId = isEmployee ? (PlayerCharacter.departmentId[pid] || 1) : 0;
+             
+             if (roleLevel >= 5 || (roleLevel === 4 && deptId === 2)) {
+                 return (
+                     <LogisticsDashboard
+                        world={world}
+                        onClose={() => setShowLogisticsDashboard(false)}
+                     />
+                 );
+             }
+             return null;
+          })()
       )}
 
       {showHQDashboard && world && (
-          <HQDashboard
-             world={world}
-             onClose={() => setShowHQDashboard(false)}
-             onUpdate={() => setWorld({ ...world })}
-          />
+          (() => {
+             const playerEntityId = world.playerEntityId;
+             const isEmployee = playerEntityId > 0 && PlayerCharacter.employerCompanyId[playerEntityId] !== undefined && PlayerCharacter.employerCompanyId[playerEntityId] > 0;
+             if (isEmployee) {
+                 return (
+                     <CareerDashboard
+                         world={world}
+                         onClose={() => setShowHQDashboard(false)}
+                         onStartupSpinoff={handleStartupSpinoff}
+                     />
+                 );
+             }
+             return (
+                 <HQDashboard
+                     world={world}
+                     onClose={() => setShowHQDashboard(false)}
+                     onUpdate={() => setWorld({ ...world })}
+                 />
+             );
+          })()
       )}
 
       {showAcquisitionDashboard && world && (
-          <AcquisitionDashboard
-             world={world}
-             onClose={() => setShowAcquisitionDashboard(false)}
-          />
+          (() => {
+             const pid = world.playerEntityId;
+             const isEmployee = pid > 0 && PlayerCharacter.employerCompanyId[pid] > 0;
+             const roleLevel = isEmployee ? (PlayerCharacter.currentRoleLevel[pid] || 1) : 5;
+             
+             if (roleLevel >= 5) {
+                 return (
+                     <AcquisitionDashboard
+                        world={world}
+                        onClose={() => setShowAcquisitionDashboard(false)}
+                     />
+                 );
+             }
+             return null;
+          })()
       )}
 
       {showPricingDashboard && world && (
-          <PricingDashboard
-             world={world}
-             onClose={() => setShowPricingDashboard(false)}
-          />
+          (() => {
+             const pid = world.playerEntityId;
+             const isEmployee = pid > 0 && PlayerCharacter.employerCompanyId[pid] > 0;
+             const roleLevel = isEmployee ? (PlayerCharacter.currentRoleLevel[pid] || 1) : 5;
+             const deptId = isEmployee ? (PlayerCharacter.departmentId[pid] || 1) : 0;
+             
+             if (roleLevel >= 5 || (roleLevel === 4 && deptId === 3)) {
+                 return (
+                     <PricingDashboard
+                        world={world}
+                        onClose={() => setShowPricingDashboard(false)}
+                     />
+                 );
+             }
+             return null;
+          })()
       )}
 
       {showMarketingDashboard && world && (
-          <MarketingDashboard
-             world={world}
-             onClose={() => setShowMarketingDashboard(false)}
-          />
+          (() => {
+             const pid = world.playerEntityId;
+             const isEmployee = pid > 0 && PlayerCharacter.employerCompanyId[pid] > 0;
+             const roleLevel = isEmployee ? (PlayerCharacter.currentRoleLevel[pid] || 1) : 5;
+             const deptId = isEmployee ? (PlayerCharacter.departmentId[pid] || 1) : 0;
+             
+             if (roleLevel >= 5 || (roleLevel === 4 && deptId === 1)) {
+                 return (
+                     <MarketingDashboard
+                        world={world}
+                        onClose={() => setShowMarketingDashboard(false)}
+                     />
+                 );
+             }
+             return null;
+          })()
+      )}
+
+      {showHRDashboard && (
+        <div className="hq-dashboard-overlay">
+          <div className="hq-dashboard glass-panel p-6 border border-[rgba(139,92,246,0.3)] shadow-[0_0_30px_rgba(139,92,246,0.15)] flex flex-col justify-center items-center text-center">
+             <button className="premium-icon-btn close-btn absolute top-4 right-4" onClick={() => setShowHRDashboard(false)}>✕</button>
+             <h2 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-indigo-400 mb-4">HUMAN RESOURCES</h2>
+             <p className="text-slate-400 max-w-lg mb-8">Workforce management, training programs, and employee satisfaction tracking. This terminal module is currently undergoing system calibration.</p>
+             <div className="loader-ring border-purple-500 w-12 h-12"></div>
+             <div className="mt-4 text-xs font-mono text-purple-400 uppercase tracking-[0.2em] animate-pulse">Initializing Human Capital Database...</div>
+          </div>
+        </div>
       )}
 
       {showSettingsModal && (
