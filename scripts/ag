@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cmd="${1:-}"
+shift || true
+
+# Allowlist: read-only + build/test only
+case "$cmd" in
+  cat|grep|rg|ls|nl|sed|awk|head|tail|wc|find)
+    exec "$cmd" "$@"
+    ;;
+  git)
+    # git allowlist (read-only)
+    sub="${1:-}"
+    case "$sub" in
+      status|diff|show|log|branch|tag|rev-parse)
+        exec git "$@"
+        ;;
+      *)
+        echo "BLOCKED: git $sub is not allowed via ag"
+        exit 1
+        ;;
+    esac
+    ;;
+  npm)
+    # npm allowlist
+    sub="${1:-}"
+    case "$sub" in
+      run)
+        script="${1:-}"
+        case "$script" in
+          dev|build|test|lint)
+            exec npm run "$script"
+            ;;
+          *)
+            echo "BLOCKED: npm run $script is not allowed via ag"
+            exit 1
+            ;;
+        esac
+        ;;
+      *)
+        echo "BLOCKED: npm $sub is not allowed via ag"
+        exit 1
+        ;;
+    esac
+    ;;
+  node)
+    echo "BLOCKED: node is not allowed via ag (too open-ended)"
+    exit 1
+    ;;
+  *)
+    echo "BLOCKED: command '$cmd' is not allowed via ag"
+    exit 1
+    ;;
+esac
