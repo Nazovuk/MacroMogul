@@ -14,18 +14,19 @@ Transform the simulation into a breathing, unpredictable world. We'll add visual
 - The UI features a comprehensive Intelligence Dashboard with Covert Ops.
 
 ## Next 3 tasks
-
-- [ ] 1. Dynamic Environment & Weather: Implement seasonal changes and extreme weather events (storms, heatwaves) that affect building output, logistics efficiency, and retail foot traffic.
-- [ ] 2. Advanced Legislation & Scenarios: Expand the Event System to include player-voteable city ordinances (e.g., minimum wage hikes, carbon taxes, zoning laws).
+- [x] 1. Dynamic Environment & Weather: Implement seasonal changes and extreme weather events (storms, heatwaves) that affect building output, logistics efficiency, and retail foot traffic.
+- [x] 2. Advanced Legislation & Scenarios: Expand the Event System to include player-voteable city ordinances (e.g., minimum wage hikes, carbon taxes, zoning laws).
 - [ ] 3. Victory Conditions & Analytics: Implement specific campaign win-states (e.g., $1 Trillion Valuation, Tech Singularity) alongside a comprehensive post-game chronological data-graph breakdown.
 
 ## Active working area
-src/core/simulation/weather.ts
-src/core/ecs/systems/EventSystem.ts
+src/ui/components/LegislationModal.tsx
+src/core/ecs/systems/ScenarioSystem.ts
+src/core/ecs/systems/LegislationSystem.ts
 src/ui/components/EndGameScreen.tsx
 
 ## Constraints
-- Weather effects must integrate smoothly into the existing React-Pixi isometric rendering loop.
+- Weather Visuals: Clear/Rain/Snow/Storm/Heatwave integrated into Pixi renderer.
+- Legislation Modal: Voting on Federal Minimum Wage and Carbon Tax.
 - Legislative scenarios must actively manipulate `CityEconomicData` parameters over time.
 - End-game analytics should utilize off-thread Web Workers to process historical graph data without stuttering the engine.
 
