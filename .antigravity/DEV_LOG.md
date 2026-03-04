@@ -16,7 +16,7 @@ Transform the simulation into a breathing, unpredictable world. We'll add visual
 ## Next 3 tasks
 - [x] 1. Dynamic Environment & Weather: Implement seasonal changes and extreme weather events (storms, heatwaves) that affect building output, logistics efficiency, and retail foot traffic.
 - [x] 2. Advanced Legislation & Scenarios: Expand the Event System to include player-voteable city ordinances (e.g., minimum wage hikes, carbon taxes, zoning laws).
-- [ ] 3. Victory Conditions & Analytics: Implement specific campaign win-states (e.g., $1 Trillion Valuation, Tech Singularity) alongside a comprehensive post-game chronological data-graph breakdown.
+- [x] 3. Victory Conditions & Analytics: Implement specific campaign win-states (e.g., $1 Trillion Valuation, Tech Singularity) alongside a comprehensive post-game chronological data-graph breakdown.
 
 ## Active working area
 src/ui/components/LegislationModal.tsx
