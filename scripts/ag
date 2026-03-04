@@ -9,6 +9,11 @@ case "$cmd" in
   cat|grep|rg|ls|nl|sed|awk|head|tail|wc|find)
     exec "$cmd" "$@"
     ;;
+
+  scripts/approve-devlog|approve-devlog)
+    exec "./scripts/approve-devlog" "$@"
+    ;;
+
   git)
     # git allowlist (read-only)
     sub="${1:-}"
@@ -22,6 +27,7 @@ case "$cmd" in
         ;;
     esac
     ;;
+
   npm)
     # npm allowlist
     sub="${1:-}"
@@ -44,10 +50,12 @@ case "$cmd" in
         ;;
     esac
     ;;
+
   node)
     echo "BLOCKED: node is not allowed via ag (too open-ended)"
     exit 1
     ;;
+
   *)
     echo "BLOCKED: command '$cmd' is not allowed via ag"
     exit 1
