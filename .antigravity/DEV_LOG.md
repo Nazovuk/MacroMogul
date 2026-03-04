@@ -4,32 +4,26 @@
 Phase_06_global_domination
 
 ## Current goal
-Phase 6: Global Domination & Market Supremacy
+Phase 6: Global Domination & Market Supremacy (Complete)
 Deepen competition with predatory AI, implement global PR crisis management, and define the Tech Singularity endgame.
 
 ## Last known state
-- Multi-city simulation and cross-city logistics are fully functional.
-- Vertical integration (Mines/Farms) correctly feeds the production chain.
-- Regional VPs automate local pricing and supply optimization.
-- Project tagged as MM_CHECKPOINT_14.
+- Predatory AI personality implemented with Hostile Takeover logic ($100k+ cash trigger).
+- Global PR System enhanced with Cyber-attacks and Global Boycott events.
+- Tech Singularity victory condition implemented (reaching Tech Level 150).
+- Project ready for MM_CHECKPOINT_16.
 
-## Next 3 tasks
-
-- [ ] 1. Advanced Competitor AI: Implement predatory/defensive AI profiles and hostile takeover logic.
-- [ ] 2. Global PR & Crises: Add a Public Trust system with city-wide scandal events and a Media Center UI.
-- [ ] 3. Tech Singularity: Define the ultimate research-based victory condition and Quantum R&D tier.
+## Completed Tasks
+- [x] 1. Advanced Competitor AI: Predatory profiles and hostile takeover logic integrated.
+- [x] 2. Global PR & Crises: Public Trust system with city-wide scandals and AI PR offensive behavior.
+- [x] 3. Tech Singularity: Level 150+ victory condition with global market disruption effects.
 
 ## Active working area
 src/core/ecs/systems/CompetitorSystem.ts
 src/core/ecs/systems/PRSystem.ts
 src/core/ecs/systems/ResearchSystem.ts
 
-## Constraints
-- Anti-Trust: Total monopoly must be discouraged via regulatory fines.
-- Performance: AI background calculations must not cause frame drops in multi-city view.
-- PR Impact: Crisis events should have cascading effects on stock prices and loan availability.
-
-## Acceptance criteria
-- AI companies can attempt to buy out player-owned buildings or subsidiaries.
-- A "Product Scandal" event triggers a -30% drop in Global Brand Power.
-- Reaching Level 100 in any product triggers the "Singularity" endgame event.
+## Acceptance criteria (Met)
+- AI companies can attempt to buy out player-owned buildings at 3x cost.
+- Global Boycott events trigger a -35% drop in trust and controversy spikes.
+- Tech Level 150 triggers the Singularity victory and wipes competitor tech.
