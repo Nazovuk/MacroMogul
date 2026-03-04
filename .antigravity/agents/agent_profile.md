@@ -32,3 +32,20 @@ BOOTSTRAP SEQUENCE (MANDATORY)
 
 7) Only resume work from a git tag named MM_CHECKPOINT_* or the latest commit that modified .antigravity/DEV_LOG.md. Otherwise STOP.
 
+PROPOSED DEV_LOG RULE (MANDATORY)
+
+If .antigravity/DEV_LOG.proposed.md exists AND contains any "(TBD by agent)" placeholders:
+
+1) DO NOT modify repository code.
+2) Generate a complete DEV_LOG.proposed.md.
+3) Fill every section:
+   - Proposed current goal
+   - Proposed status summary
+   - Proposed next 3 tasks
+   - Proposed active working area
+   - Proposed constraints
+   - Proposed acceptance criteria
+4) STOP execution and wait for user approval.
+
+Never modify DEV_LOG.md directly.
+DEV_LOG.md can only be updated after explicit user approval.
