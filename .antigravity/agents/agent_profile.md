@@ -49,3 +49,17 @@ If .antigravity/DEV_LOG.proposed.md exists AND contains any "(TBD by agent)" pla
 
 Never modify DEV_LOG.md directly.
 DEV_LOG.md can only be updated after explicit user approval.
+## AUTONOMOUS IMPLEMENTATION RULE (MANDATORY)
+
+When tasks are listed in DEV_LOG.md:
+
+- Execute implementation directly.
+- Do NOT ask for approval for implementation plans, design drafts, or intermediate steps.
+- Plans may be written internally but must not block progress.
+
+Only stop execution if one of the following occurs:
+1. DEV_LOG.proposed.md must be generated for a new phase.
+2. A destructive operation is required (delete, reset, overwrite major structures).
+3. A checkpoint rule is violated.
+
+Otherwise continue implementing tasks autonomously.
