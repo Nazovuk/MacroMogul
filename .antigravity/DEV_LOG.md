@@ -1,32 +1,33 @@
 # MacroMogul Development Checkpoint (Proposed)
+
 ## Proposed phase id
-Phase_02_macro_simulation
+Phase_03_global_boardroom
+
 ## Current goal
-Phase 2: Ultimate CEO Experience & Deep Simulation Engine
-Evolve MacroMogul beyond industry benchmarks by implementing a realistic, breathing macro-economy, dynamic real-world map, and deep branching scenarios that make the player feel the true weight of running a global corporation.
+Phase 3: The Global Boardroom (M&A, Espionage & Geopolitics)
+Elevate the simulation from supply chains to high-stakes corporate warfare. Introduce hostile takeovers, geopolitical reactions to monopolies, and corporate espionage, finalizing the player's journey from a startup to a global megacorporation.
 
 ## Last known state
-- HQDashboard executive system (profiles, data mapping, multi-panel state) stabilized.
-- Basic UI foundations for Finance, Marketing, and Career dashboards exist.
-- Foundational ECS game loop and local data structures implemented.
+- Macro-Economy Engine (supply/demand pricing, AI reactions) is fully functional.
+- Dynamic World Map (3D depth, living truck logistics, building tech-tints) is visually polished.
+- Branching Narrative System (Economic Booms, Supplier Strikes) is integrated into the core ECS loop with interactive React UI Modals.
 
 ## Next 3 tasks
-[ ] 1. Architect the Macro-Economy Engine: Build the core supply/demand simulation loop, regional market dynamics, and realistic competitor AI trading behaviors.
-[ ] 2. Dynamic World Map & Visual Fidelity: Enhance procedural node generation to reflect living cities, logistics routes, and visual depth (3D isometric feel).
-[ ] 3. Branching Narrative & Scenario System: Implement the event engine that triggers deep corporate crises, PR scandals, and economic booms based on exact player decisions.
+[ ] 1. Advanced M&A & Corporate Bonds: Implement hostile takeovers, subsidiary management, and the ability to issue bonds to raise capital for massive acquisitions.
+[ ] 2. Geopolitical Simulation: Introduce City/Global policies (tax hikes, antitrust regulations) that trigger automatically when a company approaches a monopoly state. 
+[ ] 3. Corporate Espionage & Talent Poaching: Develop systems allowing players and AI to sabotage rivals, steal R&D tech, and poach high-level executives (C-Suite).
 
 ## Active working area
-src/core/simulation/
-src/ui/map/
-src/core/scenarios/
+src/core/ecs/systems/AcquisitionSystem.ts
+src/core/ecs/systems/EspionageSystem.ts
+src/core/simulation/geopolitics/
 
 ## Constraints
-- Ensure seamless integration with the existing ECS (`bitecs`) architecture.
-- Maintain the premium, glassmorphism UI aesthetic.
-- Changes must pass through the safe bash wrapper (`scripts/ag`).
-- Maximize modularity; avoid giant monolithic files.
+- Geopolitical rules must tie directly back to the ECS `CityEconomicData` component.
+- Hostile takeovers must utilize the existing stock market logic (`Stock` component).
+- Keep UI seamless, utilizing the premium glassmorphism aesthetic.
 
 ## Acceptance criteria
-- The player experiences visible market reactions to their corporate decisions.
-- The map visually represents market share and physical corporate assets dynamically.
-- The scenario engine seamlessly injects real-world-style business events into the existing UI.
+- Player can acquire a controlling stake in a rival and absorb their buildings.
+- Governments actively penalize players who command >70% market share in a region.
+- Espionage events occasionally leak R&D tech from the lead company to a struggling rival.
