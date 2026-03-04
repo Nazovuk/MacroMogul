@@ -1,33 +1,35 @@
 # MacroMogul Development Checkpoint (Proposed)
 
 ## Proposed phase id
-Phase_03_global_boardroom
+Phase_04_living_ecosystem
 
 ## Current goal
-Phase 3: The Global Boardroom (M&A, Espionage & Geopolitics)
-Elevate the simulation from supply chains to high-stakes corporate warfare. Introduce hostile takeovers, geopolitical reactions to monopolies, and corporate espionage, finalizing the player's journey from a startup to a global megacorporation.
+Phase 4: Living Ecosystem & Scenarios (Dynamic World Map & Endless Gameplay)
+Transform the simulation into a breathing, unpredictable world. We'll add visual life to the map (traffic, weather) that directly impacts the economy, deepen the legislative event system, and introduce concrete victory conditions and an endless sandbox mode.
 
 ## Last known state
-- Macro-Economy Engine (supply/demand pricing, AI reactions) is fully functional.
-- Dynamic World Map (3D depth, living truck logistics, building tech-tints) is visually polished.
-- Branching Narrative System (Economic Booms, Supplier Strikes) is integrated into the core ECS loop with interactive React UI Modals.
+- Player can acquire controlling stakes in rivals via Hostile Takeovers using existing Stock logic.
+- Geopolitical system actively monitors and penalizes monopolies (Antitrust fines).
+- Corporate Espionage is active, allowing tech theft and C-Suite poaching.
+- The UI features a comprehensive Intelligence Dashboard with Covert Ops.
 
 ## Next 3 tasks
-[ ] 1. Advanced M&A & Corporate Bonds: Implement hostile takeovers, subsidiary management, and the ability to issue bonds to raise capital for massive acquisitions.
-[ ] 2. Geopolitical Simulation: Introduce City/Global policies (tax hikes, antitrust regulations) that trigger automatically when a company approaches a monopoly state. 
-[ ] 3. Corporate Espionage & Talent Poaching: Develop systems allowing players and AI to sabotage rivals, steal R&D tech, and poach high-level executives (C-Suite).
+
+- [ ] 1. Dynamic Environment & Weather: Implement seasonal changes and extreme weather events (storms, heatwaves) that affect building output, logistics efficiency, and retail foot traffic.
+- [ ] 2. Advanced Legislation & Scenarios: Expand the Event System to include player-voteable city ordinances (e.g., minimum wage hikes, carbon taxes, zoning laws).
+- [ ] 3. Victory Conditions & Analytics: Implement specific campaign win-states (e.g., $1 Trillion Valuation, Tech Singularity) alongside a comprehensive post-game chronological data-graph breakdown.
 
 ## Active working area
-src/core/ecs/systems/AcquisitionSystem.ts
-src/core/ecs/systems/EspionageSystem.ts
-src/core/simulation/geopolitics/
+src/core/simulation/weather.ts
+src/core/ecs/systems/EventSystem.ts
+src/ui/components/EndGameScreen.tsx
 
 ## Constraints
-- Geopolitical rules must tie directly back to the ECS `CityEconomicData` component.
-- Hostile takeovers must utilize the existing stock market logic (`Stock` component).
-- Keep UI seamless, utilizing the premium glassmorphism aesthetic.
+- Weather effects must integrate smoothly into the existing React-Pixi isometric rendering loop.
+- Legislative scenarios must actively manipulate `CityEconomicData` parameters over time.
+- End-game analytics should utilize off-thread Web Workers to process historical graph data without stuttering the engine.
 
 ## Acceptance criteria
-- Player can acquire a controlling stake in a rival and absorb their buildings.
-- Governments actively penalize players who command >70% market share in a region.
-- Espionage events occasionally leak R&D tech from the lead company to a struggling rival.
+- Weather visually changes on the map (rain/snow) and dynamically alters logistics parameters.
+- Players receive notifications for incoming legislation and can expend PR/Reputation to lobby against them.
+- Reaching a $1T net worth triggers the Victory UI showing a comprehensive company history line chart.
