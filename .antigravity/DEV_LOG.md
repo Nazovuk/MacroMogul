@@ -1,36 +1,35 @@
 # MacroMogul Development Checkpoint (Proposed)
 
 ## Proposed phase id
-Phase_04_living_ecosystem
+Phase_05_global_conglomerate
 
 ## Current goal
-Phase 4: Living Ecosystem & Scenarios (Dynamic World Map & Endless Gameplay)
-Transform the simulation into a breathing, unpredictable world. We'll add visual life to the map (traffic, weather) that directly impacts the economy, deepen the legislative event system, and introduce concrete victory conditions and an endless sandbox mode.
+Phase 5: Global Expansion & Vertical Integration
+Expand the empire across multiple cities, implement raw material extraction (mines/farms), and introduce specialized corporate hierarchies (Regional VPs).
 
 ## Last known state
-- Player can acquire controlling stakes in rivals via Hostile Takeovers using existing Stock logic.
-- Geopolitical system actively monitors and penalizes monopolies (Antitrust fines).
-- Corporate Espionage is active, allowing tech theft and C-Suite poaching.
-- The UI features a comprehensive Intelligence Dashboard with Covert Ops.
+- Living Ecosystem (Weather, Scenarios, Legislation) is fully integrated.
+- $1T Victory condition and End-game analytics screen completed.
+- Federal Meclis (Legislation UI) allows player-involved assembly voting.
+- PIXI precipitation filters and multi-system economic multipliers active.
 
 ## Next 3 tasks
-- [x] 1. Dynamic Environment & Weather: Implement seasonal changes and extreme weather events (storms, heatwaves) that affect building output, logistics efficiency, and retail foot traffic.
-- [x] 2. Advanced Legislation & Scenarios: Expand the Event System to include player-voteable city ordinances (e.g., minimum wage hikes, carbon taxes, zoning laws).
-- [x] 3. Victory Conditions & Analytics: Implement specific campaign win-states (e.g., $1 Trillion Valuation, Tech Singularity) alongside a comprehensive post-game chronological data-graph breakdown.
+
+- [ ] 1. Multi-City Simulation: Update ECS to support running multiple cities in parallel with cross-city logistics routes.
+- [ ] 2. Vertical Integration: Implement Mines and Farms for raw material extraction to feed manufacturing factories.
+- [ ] 3. Regional VPs: Expand the HQ system with specialized managers who automate regional operations.
 
 ## Active working area
-src/ui/components/LegislationModal.tsx
-src/core/ecs/systems/ScenarioSystem.ts
-src/core/ecs/systems/LegislationSystem.ts
-src/ui/components/EndGameScreen.tsx
+src/core/ecs/world.ts
+src/core/ecs/systems/LogisticsSystem.ts
+src/ui/hud/CityNavigation.tsx
 
 ## Constraints
-- Weather Visuals: Clear/Rain/Snow/Storm/Heatwave integrated into Pixi renderer.
-- Legislation Modal: Voting on Federal Minimum Wage and Carbon Tax.
-- Legislative scenarios must actively manipulate `CityEconomicData` parameters over time.
-- End-game analytics should utilize off-thread Web Workers to process historical graph data without stuttering the engine.
+- Cross-city logistics: Costs must factor in map distance and inter-city tariffs.
+- Raw Materials: Mines/Farms yield must be tied to regional terrain properties.
+- Performance: Multi-city simulation must stay under 16ms frame budget (use bitECS efficiently).
 
 ## Acceptance criteria
-- Weather visually changes on the map (rain/snow) and dynamically alters logistics parameters.
-- Players receive notifications for incoming legislation and can expend PR/Reputation to lobby against them.
-- Reaching a $1T net worth triggers the Victory UI showing a comprehensive company history line chart.
+- Player can toggle between at least 2 city maps via a new navigation UI.
+- A factory in City A can be supplied by a warehouse in City B.
+- Building a Mine on a "Mineral" tile produces raw iron/copper.
