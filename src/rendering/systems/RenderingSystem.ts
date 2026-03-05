@@ -663,6 +663,20 @@ export class RenderingSystem {
               this.shadowLayer.addChild(shadow)
               shadowSprite = shadow; // Assign to shadowSprite
           }
+
+          // Aesthetic Progression: Apply High-Tech upgrades if level >= 2
+          const level = hasComponent(this.world, BuildingComponent, entityId) ? BuildingComponent.level[entityId] : 1;
+          if (level >= 3) {
+              sprite.tint = 0xddeaff; // High-tech pale blue tint
+              // Glowing neon data ring for level 3
+              const neon = new Graphics()
+                  .circle(0, -20, 15)
+                  .stroke({ width: 2, color: 0x00ffcc, alpha: 0.8 });
+              neon.zIndex = 20;
+              container.addChild(neon);
+          } else if (level === 2) {
+              sprite.tint = 0xeef5ff; // Slight modernization tint
+          }
       }
 
       visual = { 
@@ -691,17 +705,22 @@ export class RenderingSystem {
       visual.shadowSprite.zIndex = mx + my + elev; // Shadows are below the building
     }
 
-    // Visual feedback for operational status
+    // Visual feedback for operational status & level changes
     if (hasComponent(this.world, BuildingComponent, entityId)) {
         const isOperational = BuildingComponent.isOperational[entityId] === 1
+        const level = BuildingComponent.level[entityId] || 1
+        
         const renderSprite = visual.sprite.children[0] as Sprite
         if (renderSprite) {
-           // Better visual: desaturate and darken when inactive
            if (!isOperational) {
              renderSprite.tint = 0x556677 // Bluish dark grey
              renderSprite.alpha = 0.7
            } else {
-             renderSprite.tint = 0xFFFFFF
+             // Re-apply tier tints if operational
+             if (level >= 3) renderSprite.tint = 0xddeaff
+             else if (level === 2) renderSprite.tint = 0xeef5ff
+             else renderSprite.tint = 0xFFFFFF
+             
              renderSprite.alpha = 1.0
            }
         }
@@ -754,11 +773,41 @@ export class RenderingSystem {
         )
         this.logisticsGraphics.stroke({ width: 2, color, alpha })
         
-        // Draw small arrow head or dot moving along the line
-        const t = (Date.now() / 2000) % 1.0
-        const pt = this.getBezierPoint(startX, startY, startX, startY - 50, endX, endY - 50, endX, endY, t)
-        
-        this.logisticsGraphics.circle(pt.x, pt.y, 4).fill({ color, alpha: 1.0 })
+        // Animate multiple trucks per route based on transport volume (simulated via distance scaling)
+        const truckCount = Math.min(4, Math.max(1, Math.floor(60 / dist)))
+        for (let i = 0; i < truckCount; i++) {
+           // Stagger trucks along the route
+           const t = ((Date.now() + i * 1500 + srcId * 999) / 4000) % 1.0
+           const pt = this.getBezierPoint(startX, startY, startX, startY - 50, endX, endY - 50, endX, endY, t)
+           
+           // Calculate tangent for rotation
+           const pt2 = this.getBezierPoint(startX, startY, startX, startY - 50, endX, endY - 50, endX, endY, Math.min(1.0, t + 0.05))
+           const angle = Math.atan2(pt2.y - pt.y, pt2.x - pt.x)
+
+           // Determine rotation (cos/sin)
+           const cos = Math.cos(angle)
+           const sin = Math.sin(angle)
+
+           const drawRotatedRect = (rx: number, ry: number, rw: number, rh: number, c: number | string) => {
+               const x1 = pt.x + (rx * cos - ry * sin); const y1 = pt.y + (rx * sin + ry * cos)
+               const x2 = pt.x + ((rx + rw) * cos - ry * sin); const y2 = pt.y + ((rx + rw) * sin + ry * cos)
+               const x3 = pt.x + ((rx + rw) * cos - (ry + rh) * sin); const y3 = pt.y + ((rx + rw) * sin + (ry + rh) * cos)
+               const x4 = pt.x + (rx * cos - (ry + rh) * sin); const y4 = pt.y + (rx * sin + (ry + rh) * cos)
+               
+               this.logisticsGraphics.poly([x1, y1, x2, y2, x3, y3, x4, y4]).fill({ color: c as any })
+           }
+
+           // Draw Truck Geometry (Top-Down Isometric Approximation)
+           // Trailer (Cargo color)
+           drawRotatedRect(-8, -4, 12, 8, 0xdddddd)
+           // Cab (Engine)
+           drawRotatedRect(4, -3, 5, 6, color)
+           // Wheels
+           drawRotatedRect(-6, -5, 3, 2, 0x222222)
+           drawRotatedRect(0, -5, 3, 2, 0x222222)
+           drawRotatedRect(-6, 3, 3, 2, 0x222222)
+           drawRotatedRect(0, 3, 3, 2, 0x222222)
+        }
       }
     }
   }

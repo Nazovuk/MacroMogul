@@ -19,6 +19,7 @@ import {
   ProductBrand
 } from '../components'
 import { GameWorld } from '../world'
+import { getLegislationMultiplier } from './LegislationSystem'
 
 /**
  * ManagementSystem handles internal company operations:
@@ -47,7 +48,9 @@ export const managementSystem = (world: GameWorld) => {
     if (Building.isOperational[id] === 0) continue
 
     const cityId = Position.cityId[id]
-    const marketWage = cityWages.get(cityId) || 300000 
+    const legislationWageMult = getLegislationMultiplier(world, 'minWage')
+    const ubiWageMult = getLegislationMultiplier(world, 'ubi')
+    const marketWage = (cityWages.get(cityId) || 300000) * legislationWageMult * ubiWageMult
     
     const ownerId = Company.companyId[id];
 
@@ -76,8 +79,28 @@ export const managementSystem = (world: GameWorld) => {
     const benefits = HumanResources.benefits[id] || 0
     const trainingBudget = HumanResources.trainingBudget[id]
 
-    let monthlyWageBill = (salary + benefits) * headcount // Total comp bill
-    if (hasAutomation) monthlyWageBill *= 0.8; // Automation reduces effective labor cost by 20%
+    let monthlyWageBill = (salary + benefits) * headcount * legislationWageMult * ubiWageMult // UBI triples labor costs
+    // Automation discount: deeper under UBI (0.55x vs 0.80x) — automation becomes critical
+    if (hasAutomation) {
+      monthlyWageBill *= ubiWageMult > 1 ? 0.55 : 0.80
+    }
+
+    // --- UBI AUTOMATION ADVISORY (one-time per activation) ---
+    if (ubiWageMult > 1 && !hasAutomation && ownerId === world.playerEntityId) {
+      if (!(world as any)._ubiAutomationWarned) {
+        (world as any)._ubiAutomationWarned = true
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('game-notification', {
+            detail: {
+              message: 'notifications.ubi_labor_warning',
+              type: 'danger',
+              timestamp: Date.now()
+            }
+          }))
+        }
+      }
+    }
+
     const totalCost = Math.floor((monthlyWageBill + trainingBudget) * directiveCostMult)
 
     // Deduct from Company Cash
@@ -357,10 +380,12 @@ function processEmployeeTurnover(world: GameWorld) {
     const cityId = Position.cityId[id]
     const cityQuery = defineQuery([CityEconomicData, Position, EntityType])
     const cities = cityQuery(world.ecsWorld)
-    let marketWage = 300000
+    const legislationWageMult = getLegislationMultiplier(world, 'minWage')
+    const ubiWageMult = getLegislationMultiplier(world, 'ubi')
+    let marketWage = 300000 * legislationWageMult * ubiWageMult
     for (const cid of cities) {
       if (EntityType.kind[cid] === EntityKind.City && Position.cityId[cid] === cityId) {
-        marketWage = CityEconomicData.realWage[cid] || 300000
+        marketWage = (CityEconomicData.realWage[cid] || 300000) * legislationWageMult * ubiWageMult
         break
       }
     }
@@ -497,12 +522,13 @@ function processStrikeRisk(world: GameWorld) {
     // Wage comparison for strike trigger
     // If wages are < 50% market average, workers are extremely militant
     const cityId = Position.cityId[id];
-    let marketWage = 300000;
+    const ubiWageMult = getLegislationMultiplier(world, 'ubi')
+    let marketWage = 300000 * ubiWageMult;
     
     const cityQuery = defineQuery([CityEconomicData, Position, EntityType])
     const citiesInRange = cityQuery(world.ecsWorld)
     const cityEid = citiesInRange.find(ceid => Position.cityId[ceid] === cityId);
-    if (cityEid) marketWage = CityEconomicData.realWage[cityEid] || 300000;
+    if (cityEid) marketWage = (CityEconomicData.realWage[cityEid] || 300000) * ubiWageMult;
     
     const wageGap = HumanResources.salary[id] / marketWage;
     let militancyMult = 1.0;

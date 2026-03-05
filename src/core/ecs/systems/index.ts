@@ -18,6 +18,16 @@ export * from './PRSystem';
 export * from './HiringSystem';
 export * from './LifestyleSystem';
 export * from './CareerSystem';
+export * from './GeopoliticsSystem';
+export * from './EspionageSystem';
+export * from './WeatherSystem';
+export * from './LegislationSystem';
+export * from './ScenarioSystem';
+export * from './PricingSystem';
+export * from './ResourceExtractionSystem';
+export * from './RegionalVP';
+export * from './GalacticHarborSystem';
+export * from './ReplicatorSystem';
 
 // Re-export tech alert helpers from TechSystem
 export { getTechAlertsForCompany, hasTechAlert, getTechGapInfo } from './TechSystem';

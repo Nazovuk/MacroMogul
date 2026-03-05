@@ -26,7 +26,8 @@ import { GameWorld, updateTechLookup, getGlobalTechLevel } from '../world'
  *   31-60  = Standard (average quality)
  *   61-90  = Advanced (premium quality)
  *   91-120 = Cutting Edge (best-in-class)
- *   121+   = Revolutionary (market disruption potential)
+ *   121-149 = Revolutionary (market disruption potential)
+ *   150+   = Tech Singularity (Victory Condition / Absolute Dominance)
  *
  * Data Flow:
  *   ResearchCenter.efficiency → innovation speed
@@ -221,6 +222,34 @@ export const researchSystem = (world: GameWorld) => {
         `[Research] Breakthrough! Company ${companyId} → Tech Level ${CompanyTechnology.techLevel[techEntity]} ` +
         `for Product ${productId} (Tier ${tier + 1}, +${levelGain}pts)`
       )
+
+      // ─── TECH SINGULARITY CHECK (Level 150+) ───
+      if (CompanyTechnology.techLevel[techEntity] >= 150) {
+          const compName = companyId === world.playerEntityId ? 'Player' : `Competitor ${companyId}`;
+          const pName = world.dataStore.getProduct(productId)?.name || `#${productId}`;
+          
+          world.newsFeed.unshift({
+              id: `singularity_${companyId}_${world.tick}`,
+              type: 'tech',
+              title: 'TECH SINGULARITY ACHIEVED!',
+              content: `${compName} has reached a technological singularity in ${pName}! Competitors' tech in this field is now rendered obsolete.`,
+              timestamp: Date.now()
+          });
+
+          // Impact: All competitors suffer massive trust and quality hit for THIS product
+          const allTech = defineQuery([CompanyTechnology])(world.ecsWorld);
+          for (const tId of allTech) {
+              if (CompanyTechnology.productId[tId] === productId && CompanyTechnology.companyId[tId] !== companyId) {
+                  CompanyTechnology.techLevel[tId] = Math.max(10, CompanyTechnology.techLevel[tId] - 50);
+              }
+          }
+
+          if (companyId === world.playerEntityId) {
+              notifyUI(`notifications.victory_singularity|{"product":"${pName}"}`, 'danger');
+              // Trigger Victory Callback if available
+              if ((world as any).onVictory) (world as any).onVictory('singularity');
+          }
+      }
     }
     
     // ─── UI Progress (0-100) ───
@@ -228,6 +257,15 @@ export const researchSystem = (world: GameWorld) => {
   }
 
   return world
+}
+
+// Helper to dispatch game events for the UI
+function notifyUI(message: string, type: 'info' | 'warning' | 'danger' = 'info') {
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('game-notification', { 
+            detail: { message, type, timestamp: Date.now() } 
+        }));
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════

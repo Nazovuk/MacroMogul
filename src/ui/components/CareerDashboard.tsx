@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { GameWorld } from '../../core/ecs/world';
 import { defineQuery } from 'bitecs';
 import { PlayerCharacter, Company, DepartmentMission, DepartmentBudget, LifestyleAsset } from '../../core/ecs/components';
@@ -12,6 +13,7 @@ interface CareerDashboardProps {
 }
 
 export function CareerDashboard({ world, onClose, onStartupSpinoff }: CareerDashboardProps) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'profile' | 'missions' | 'wealth' | 'lifestyle'>('profile');
 
   const playerEntityId = world.playerEntityId;
@@ -55,14 +57,16 @@ export function CareerDashboard({ world, onClose, onStartupSpinoff }: CareerDash
 
     // Role Titles
     const getRoleTitle = (role: number, dept: number) => {
-       if (role === 5) return "Founder / CEO";
-       const deptNames = { 1: "Marketing", 2: "R&D", 3: "Finance", 4: "HR", 5: "Production" };
-       const dName = deptNames[dept as keyof typeof deptNames] || "Operations";
-       if (role === 1) return `Junior Associate, ${dName}`;
-       if (role === 2) return `Manager, ${dName}`;
-       if (role === 3) return `Director of ${dName}`;
-       if (role === 4) return `Chief ${dName === 'Marketing' ? 'Marketing' : dName === 'Finance' ? 'Financial' : dName === 'R&D' ? 'Technology' : dName === 'HR' ? 'Human Resources' : 'Operating'} Officer`;
-       return "Employee";
+       if (role === 5) return t('career.roles.ceo', 'Founder / CEO');
+       const deptKeys = { 1: "marketing", 2: "rnd", 3: "finance", 4: "hr", 5: "production" };
+       const dKey = deptKeys[dept as keyof typeof deptKeys] || "operations";
+       const dName = t(`departments.${dKey}`, { defaultValue: 'Operations' });
+       
+       if (role === 1) return t('career.roles.junior', { defaultValue: 'Junior Associate, {{dept}}', dept: dName });
+       if (role === 2) return t('career.roles.manager', { defaultValue: 'Manager, {{dept}}', dept: dName });
+       if (role === 3) return t('career.roles.director', { defaultValue: 'Director of {{dept}}', dept: dName });
+       if (role === 4) return t('career.roles.chief', { defaultValue: 'Chief {{dept}} Officer', dept: dName });
+       return t('career.roles.employee', 'Employee');
     };
 
     // Department Budget for C-Levels

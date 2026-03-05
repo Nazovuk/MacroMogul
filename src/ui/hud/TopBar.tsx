@@ -7,7 +7,7 @@ import {
   Building, Company, Finances, Stock, CityEconomicData, 
   HumanResources, AIController, Strike, PlayerCharacter
 } from '../../core/ecs/components';
-import { GameWorld } from '../../core/ecs/world';
+import { GameWorld, WeatherType } from '../../core/ecs/world';
 
 interface TopBarProps {
   gameDate: { day: number; month: number; year: number };
@@ -29,6 +29,7 @@ interface TopBarProps {
   onOpenPricing?: () => void;
   onOpenMarketing?: () => void;
   onOpenHR?: () => void;
+  onOpenLegislation?: () => void;
   world?: GameWorld;
 }
 
@@ -51,9 +52,10 @@ export function TopBar({
   onOpenPricing,
   onOpenMarketing,
   onOpenHR,
+  onOpenLegislation,
   world
 }: TopBarProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [displayCash, setDisplayCash] = useState(cash);
   const [cashFlash, setCashFlash] = useState<'none' | 'green' | 'red'>('none');
   const [hoveredTab, setHoveredTab] = useState<string | null>(null);
@@ -202,10 +204,19 @@ export function TopBar({
 
   const formatCash = (amount: number) => {
     const dollars = amount / 100;
-    if (Math.abs(dollars) >= 1e9) return `$${(dollars / 1e9).toFixed(2)}B`;
-    if (Math.abs(dollars) >= 1e6) return `$${(dollars / 1e6).toFixed(2)}M`;
-    if (Math.abs(dollars) >= 1e3) return `$${(dollars / 1e3).toFixed(2)}K`;
-    return `$${dollars.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const locale = i18n.language === 'tr' ? 'tr-TR' : 'en-US';
+    const currency = i18n.language === 'tr' ? 'TRY' : 'USD';
+    
+    if (Math.abs(dollars) >= 1e9) return `${dollars < 0 ? '-' : ''}${i18n.language === 'tr' ? '' : '$'}${(Math.abs(dollars) / 1e9).toFixed(2)}B${i18n.language === 'tr' ? ' ₺' : ''}`;
+    if (Math.abs(dollars) >= 1e6) return `${dollars < 0 ? '-' : ''}${i18n.language === 'tr' ? '' : '$'}${(Math.abs(dollars) / 1e6).toFixed(2)}M${i18n.language === 'tr' ? ' ₺' : ''}`;
+    if (Math.abs(dollars) >= 1e3) return `${dollars < 0 ? '-' : ''}${i18n.language === 'tr' ? '' : '$'}${(Math.abs(dollars) / 1e3).toFixed(2)}K${i18n.language === 'tr' ? ' ₺' : ''}`;
+    
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(dollars);
   };
 
   const formatPercent = (value: number) => `${value >= 0 ? '+' : ''}${value.toFixed(1)}%`;
@@ -240,6 +251,14 @@ export function TopBar({
   };
 
   const cycleInfo = getCycleInfo();
+
+  const weatherIcons: Record<number, string> = {
+    [WeatherType.Clear]: '☀️',
+    [WeatherType.Rain]: '🌧️',
+    [WeatherType.Storm]: '⛈️',
+    [WeatherType.Snow]: '❄️',
+    [WeatherType.Heatwave]: '🌡️'
+  };
 
   return (
     <header className="top-bar">
@@ -297,6 +316,12 @@ export function TopBar({
             </div>
             <div className="date-subtitle">
               <span className="city-name">{currentCity}</span>
+              {world?.weather && (
+                <span className="weather-pill" title={t('world_map.current_weather')}>
+                  <span className="weather-icon">{weatherIcons[world.weather.type]}</span>
+                  <span className="weather-label">{t(`weather.${WeatherType[world.weather.type].toLowerCase()}`, { defaultValue: WeatherType[world.weather.type] })}</span>
+                </span>
+              )}
               <span className="cycle-indicator" style={{ 
                 background: cycleInfo.gradient,
                 color: isBoom || isRecession ? 'white' : '#1f2937'
@@ -583,17 +608,17 @@ export function TopBar({
               <div className="btn-glow"></div>
             </div>
             <div className="tab-content">
-              <span className="tab-title">Daha</span>
+              <span className="tab-title">{t('menu.more')}</span>
               {world && world.pendingAcquisitions.filter(a => a.status === 'pending').length > 0 && (
                 <span className="more-badge">{world.pendingAcquisitions.filter(a => a.status === 'pending').length}</span>
               )}
             </div>
 
-            {/* Mega Dropdown */}
+             {/* Mega Dropdown */}
             {showMoreMenu && (
               <div className="tab-dropdown more-mega-dropdown" onClick={(e) => e.stopPropagation()}>
                 <div className="dropdown-header">
-                  <span className="dropdown-title">Yönetim Panelleri</span>
+                  <span className="dropdown-title">{t('menu.management_panels')}</span>
                 </div>
                 <div className="more-grid">
                   {/* M&A (CEO Only) */}
@@ -601,8 +626,8 @@ export function TopBar({
                   <div className="more-item" onClick={() => { onOpenAcquisition?.(); setShowMoreMenu(false); }}>
                     <div className="more-item-icon" style={{ background: 'rgba(236, 72, 153, 0.12)', color: '#ec4899' }}>🏛️</div>
                     <div className="more-item-info">
-                      <strong>Birleşme & Satın Alma</strong>
-                      <span>Şirket değerleme, teklif yönetimi, M&A</span>
+                      <strong>{t('menu.ma_m_a')}</strong>
+                      <span>{t('menu.ma_desc')}</span>
                     </div>
                     {world && world.pendingAcquisitions.filter(a => a.status === 'pending').length > 0 && (
                       <span className="more-item-badge">{world.pendingAcquisitions.filter(a => a.status === 'pending').length}</span>
@@ -615,8 +640,8 @@ export function TopBar({
                   <div className="more-item" onClick={() => { onOpenPricing?.(); setShowMoreMenu(false); }}>
                     <div className="more-item-icon" style={{ background: 'rgba(245, 158, 11, 0.12)', color: '#f59e0b' }}>💰</div>
                     <div className="more-item-info">
-                      <strong>Fiyatlandırma Merkezi</strong>
-                      <span>Ürün fiyatları, strateji, pazar analizi</span>
+                      <strong>{t('menu.pricing_center')}</strong>
+                      <span>{t('menu.pricing_desc')}</span>
                     </div>
                   </div>
                   )}
@@ -626,11 +651,11 @@ export function TopBar({
                   <div className="more-item" onClick={() => { onOpenLogistics?.(); setShowMoreMenu(false); }}>
                     <div className="more-item-icon" style={{ background: 'rgba(59, 130, 246, 0.12)', color: '#3b82f6' }}>⚙️</div>
                     <div className="more-item-info">
-                      <strong>Lojistik & Operasyon</strong>
-                      <span>Depo, dağıtım, tedarik zinciri</span>
+                      <strong>{t('menu.logistics_ops')}</strong>
+                      <span>{t('menu.logistics_desc')}</span>
                     </div>
                     {companyStats && (
-                      <span className="more-item-count">{companyStats.buildings} bina</span>
+                      <span className="more-item-count">{companyStats.buildings} {t('menu.buildings').toLowerCase()}</span>
                     )}
                   </div>
                   )}
@@ -640,8 +665,8 @@ export function TopBar({
                   <div className="more-item" onClick={() => { onOpenMarketing?.(); setShowMoreMenu(false); }}>
                     <div className="more-item-icon" style={{ background: 'rgba(16, 185, 129, 0.12)', color: '#10b981' }}>📢</div>
                     <div className="more-item-info">
-                      <strong>Pazarlama & PR</strong>
-                      <span>Marka Değeri, İtibar ve Reklam Yönetimi</span>
+                      <strong>{t('menu.marketing_pr')}</strong>
+                      <span>{t('menu.marketing_desc')}</span>
                     </div>
                   </div>
                   )}
@@ -651,8 +676,19 @@ export function TopBar({
                   <div className="more-item" onClick={() => { onOpenHR?.(); setShowMoreMenu(false); }}>
                     <div className="more-item-icon" style={{ background: 'rgba(139, 92, 246, 0.12)', color: '#8b5cf6' }}>👥</div>
                     <div className="more-item-info">
-                      <strong>İnsan Kaynakları</strong>
-                      <span>Personel, Eğitim ve Çalışan Memnuniyeti</span>
+                      <strong>{t('menu.hr_personnel')}</strong>
+                      <span>{t('menu.hr_desc')}</span>
+                    </div>
+                  </div>
+                  )}
+
+                  {/* Legislation (CEO Only) */}
+                  {roleLevel >= 5 && (
+                  <div className="more-item" onClick={() => { onOpenLegislation?.(); setShowMoreMenu(false); }}>
+                    <div className="more-item-icon" style={{ background: 'rgba(59, 130, 246, 0.12)', color: '#3b82f6' }}>⚖️</div>
+                    <div className="more-item-info">
+                      <strong>{t('menu.federal_assembly')}</strong>
+                      <span>{t('menu.federal_desc')}</span>
                     </div>
                   </div>
                   )}

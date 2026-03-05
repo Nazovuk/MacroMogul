@@ -76,15 +76,26 @@
   left: 50%;
   width: 40px;
   height: 40px;
-  background: radial-gradient(circle, rgba(233, 69, 96, 0.4) 0%, transparent 70%);
+  background: radial-gradient(
+    circle,
+    rgba(233, 69, 96, 0.4) 0%,
+    transparent 70%
+  );
   transform: translate(-50%, -50%);
   pointer-events: none;
   animation: pulse-glow 3s ease-in-out infinite;
 }
 
 @keyframes pulse-glow {
-  0%, 100% { opacity: 0.5; transform: translate(-50%, -50%) scale(1); }
-  50% { opacity: 0.8; transform: translate(-50%, -50%) scale(1.2); }
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translate(-50%, -50%) scale(1.2);
+  }
 }
 
 .company-details {
@@ -99,8 +110,10 @@
   font-weight: 800;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #FFFFFF;
-  text-shadow: 0 2px 4px rgba(0,0,0,0.9), 0 0 15px rgba(255,255,255,0.3);
+  color: #ffffff;
+  text-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.9),
+    0 0 15px rgba(255, 255, 255, 0.3);
   margin: 0;
 }
 
@@ -129,13 +142,27 @@
 }
 
 @keyframes cash-pulse-green {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 0 rgba(0, 217, 165, 0); }
-  50% { transform: scale(1.05); box-shadow: 0 0 20px rgba(0, 217, 165, 0.4); }
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(0, 217, 165, 0);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 20px rgba(0, 217, 165, 0.4);
+  }
 }
 
 @keyframes cash-pulse-red {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 0 rgba(239, 68, 68, 0); }
-  50% { transform: scale(0.98); box-shadow: 0 0 20px rgba(239, 68, 68, 0.4); }
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 rgba(239, 68, 68, 0);
+  }
+  50% {
+    transform: scale(0.98);
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+  }
 }
 
 .cash-label {
@@ -168,8 +195,15 @@
 }
 
 @keyframes pulse-arrow {
-  0%, 100% { opacity: 1; transform: translateY(0); }
-  50% { opacity: 0.6; transform: translateY(-2px); }
+  0%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 0.6;
+    transform: translateY(-2px);
+  }
 }
 
 /* Date Section */
@@ -238,6 +272,35 @@
 
 .cycle-icon {
   font-size: 0.8rem;
+}
+
+.weather-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.85);
+  transition: all 0.3s ease;
+  backdrop-filter: blur(4px);
+}
+
+.weather-pill:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.weather-icon {
+  font-size: 0.85rem;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.3));
+}
+
+.weather-label {
+  letter-spacing: 0.05em;
 }
 
 /* Navigation Section */
@@ -376,12 +439,16 @@
   left: 50%;
   transform: translateX(-50%);
   min-width: 240px;
-  background: linear-gradient(165deg, rgba(20, 25, 40, 0.98), rgba(30, 35, 50, 0.95));
+  background: linear-gradient(
+    165deg,
+    rgba(20, 25, 40, 0.98),
+    rgba(30, 35, 50, 0.95)
+  );
   backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 16px;
   padding: 16px;
-  box-shadow: 
+  box-shadow:
     0 25px 50px rgba(0, 0, 0, 0.5),
     0 0 0 1px rgba(255, 255, 255, 0.05);
   z-index: 1001;
@@ -592,8 +659,15 @@
 }
 
 @keyframes competitor-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.7; transform: scale(0.85); }
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(0.85);
+  }
 }
 
 .competitor-more {
@@ -650,12 +724,13 @@
 }
 
 @keyframes pulse-warn {
-  0%, 100% { 
-    opacity: 1; 
+  0%,
+  100% {
+    opacity: 1;
     box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.4);
   }
-  50% { 
-    opacity: 0.8; 
+  50% {
+    opacity: 0.8;
     box-shadow: 0 0 15px 3px rgba(251, 191, 36, 0.2);
   }
 }
@@ -720,11 +795,12 @@
   left: 5%;
   right: 5%;
   height: 1px;
-  background: linear-gradient(90deg, 
-    transparent, 
-    rgba(112, 161, 255, 0.5), 
-    rgba(0, 217, 165, 0.5), 
-    rgba(233, 69, 96, 0.5), 
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(112, 161, 255, 0.5),
+    rgba(0, 217, 165, 0.5),
+    rgba(233, 69, 96, 0.5),
     transparent
   );
   opacity: 0.6;
@@ -740,7 +816,7 @@
 }
 
 .more-menu-tab.active {
-  background: rgba(255, 255, 255, 0.10) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
   border-color: rgba(148, 163, 184, 0.4) !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
 }
@@ -767,8 +843,13 @@
 }
 
 @keyframes badgePulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.15); }
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.15);
+  }
 }
 
 .more-mega-dropdown {
@@ -878,14 +959,28 @@
 }
 
 @keyframes strike-glow {
-  0%, 100% { box-shadow: 0 0 5px rgba(239, 68, 68, 0); }
-  50% { box-shadow: 0 0 12px rgba(239, 68, 68, 0.4); }
+  0%,
+  100% {
+    box-shadow: 0 0 5px rgba(239, 68, 68, 0);
+  }
+  50% {
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.4);
+  }
 }
 
 @keyframes dot-pulse {
-  0% { transform: scale(0.9); opacity: 1; }
-  50% { transform: scale(1.3); opacity: 0.6; }
-  100% { transform: scale(0.9); opacity: 1; }
+  0% {
+    transform: scale(0.9);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.3);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(0.9);
+    opacity: 1;
+  }
 }
 
 /* Responsive */
@@ -893,20 +988,20 @@
   .top-bar-glass {
     padding: 8px 12px;
   }
-  
+
   .nav-tab {
     padding: 6px 10px;
   }
-  
+
   .tab-icon-wrapper {
     width: 30px;
     height: 30px;
   }
-  
+
   .tab-title {
     font-size: 0.65rem;
   }
-  
+
   .tab-metrics {
     display: none;
   }
@@ -916,11 +1011,11 @@
   .company-name {
     font-size: 0.8rem;
   }
-  
+
   .cash-amount {
     font-size: 0.8rem;
   }
-  
+
   .date-main {
     font-size: 0.9rem;
   }

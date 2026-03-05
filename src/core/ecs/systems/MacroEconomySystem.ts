@@ -2,6 +2,7 @@ import { defineQuery } from 'bitecs'
 import { CityEconomicData, Building, Company } from '../components'
 import { GameWorld } from '../world'
 import { getEconomicCycle } from './MacroUtils'
+import { getLegislationMultiplier } from './LegislationSystem'
 
 /**
  * MacroEconomySystem — Macro-Economic Simulation Engine
@@ -100,6 +101,10 @@ export const macroEconomySystem = (world: GameWorld) => {
       if (isDepression) baseInflation -= 300 // Massive deflation
       else if (isRecession) baseInflation -= 100
 
+      // UBI injects massive cash into the economy → inflation spike
+      const ubiInflationMult = getLegislationMultiplier(world, 'ubi')
+      if (ubiInflationMult > 1) baseInflation += 300 // +3.0% from UBI cash injection
+
       const activityInflation = Math.floor(totalBuildings * 0.5)
       baseInflation += Math.min(activityInflation, 150)
 
@@ -137,11 +142,12 @@ export const macroEconomySystem = (world: GameWorld) => {
       const cycleFactor = cyclePhase * 0.35 // ±35%
       const sentimentBoost = (sentiment - 50) / 150 // ±33% from extreme sentiment
       const popFactor = CityEconomicData.population[cityId] > 500000 ? 0.05 : -0.05
+      
+      const ubiMult = getLegislationMultiplier(world, 'ubi')
+      const finalDemandMult = (demandBase + cycleFactor + sentimentBoost + popFactor) * ubiMult
 
       CityEconomicData.industryDemandMult[cityId] =
-        Math.max(0.2, Math.min(2.5,
-          demandBase + cycleFactor + sentimentBoost + popFactor
-        ))
+        Math.max(0.2, Math.min(2.5 * ubiMult, finalDemandMult))
     }
   }
 
@@ -171,12 +177,15 @@ export const macroEconomySystem = (world: GameWorld) => {
     // ─── Consumer Sentiment ───
     // Follows economic cycle with city-specific noise
     const sentiment = CityEconomicData.consumerSentiment[cityId] || 50
-    const targetSentiment = 50 + (cyclePhase * 30) + (Math.random() * 10 - 5)
+    let targetSentiment = 50 + (cyclePhase * 30) + (Math.random() * 10 - 5)
+
+    const ubiMult = getLegislationMultiplier(world, 'ubi')
+    if (ubiMult > 1) targetSentiment = 100 // UBI makes consumers ecstatic
 
     // Sentiment also influenced by unemployment (negative) and wage growth (positive)
     const unemployment = CityEconomicData.unemployment[cityId] || 6
     const unemploymentPenalty = unemployment > 8 ? -(unemployment - 8) * 0.5 : 0
-    const adjustedTarget = Math.max(5, Math.min(95, targetSentiment + unemploymentPenalty))
+    const adjustedTarget = Math.max(5, Math.min(100, targetSentiment + unemploymentPenalty))
 
     CityEconomicData.consumerSentiment[cityId] = Math.max(1, Math.min(100,
       Math.floor(sentiment + (adjustedTarget - sentiment) * 0.05)
@@ -186,7 +195,10 @@ export const macroEconomySystem = (world: GameWorld) => {
     // Follows sentiment with a lag, adjusted by inflation erosion
     const pp = CityEconomicData.purchasingPower[cityId] || 50
     const inflationErosion = (CityEconomicData.inflationRate[cityId] || 200) / 10000 // Small daily erosion
-    const basePP = 40 + (CityEconomicData.consumerSentiment[cityId] / 2)
+    let basePP = 40 + (CityEconomicData.consumerSentiment[cityId] / 2)
+    
+    if (ubiMult > 1) basePP = 100 // UBI gives max purchasing power unconditionally
+    
     const adjustedPP = basePP * (1 - inflationErosion)
 
     CityEconomicData.purchasingPower[cityId] = Math.max(5, Math.min(100,
@@ -201,12 +213,17 @@ export const macroEconomySystem = (world: GameWorld) => {
       const laborTightness = unemployment < 5 ? 1.0002 : 1.0 // Tight labor market pushes wages up
       const recessionDrag = isRecession ? 0.9999 : 1.0
 
-      CityEconomicData.realWage[cityId] = Math.floor(wage * inflationMult * laborTightness * recessionDrag)
+      // UBI wage surge: guaranteed income means workers demand much higher pay
+      const ubiWageSurge = ubiMult > 1 ? 2.5 : 1.0
+
+      CityEconomicData.realWage[cityId] = Math.floor(wage * inflationMult * laborTightness * recessionDrag * ubiWageSurge)
     }
 
     // ─── Unemployment ───
     // Structural rate influenced by cycle, drifts toward target
-    const targetUnemployment = isRecession ? 12 : (isBoom ? 3 : 6)
+    // UBI: workers voluntarily exit low-paid jobs → target drops to 2%
+    const baseTargetUnemployment = isRecession ? 12 : (isBoom ? 3 : 6)
+    const targetUnemployment = ubiMult > 1 ? 2 : baseTargetUnemployment
     const u = CityEconomicData.unemployment[cityId] || 6
     const newU = u + (targetUnemployment - u) * 0.01
 

@@ -41,7 +41,10 @@ import { MarketingDashboard } from './ui/components/MarketingDashboard';
 import { PersistenceService } from './core/services/PersistenceService';
 import { CITIES } from './core/data/cities';
 import { Building } from './core/ecs/components';
+import { ScenarioModal } from './ui/components/events/ScenarioModal';
 import scenarios from './core/data/scenarios.json';
+import { LegislationModal } from './ui/components/LegislationModal';
+import { EndGameScreen } from './ui/components/EndGameScreen';
 import './App.css';
 import './ui/styles.css';
 
@@ -70,6 +73,8 @@ function App() {
   const [showPricingDashboard, setShowPricingDashboard] = useState(false);
   const [showMarketingDashboard, setShowMarketingDashboard] = useState(false);
   const [showHRDashboard, setShowHRDashboard] = useState(false);
+  const [showLegislationModal, setShowLegislationModal] = useState(false);
+  const [showVictoryScreen, setShowVictoryScreen] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [selectedBuildingToBuild, setSelectedBuildingToBuild] = useState<BuildingData | null>(null);
   const [selectedEntityId, setSelectedEntityId] = useState<number | null>(null);
@@ -128,7 +133,9 @@ function App() {
         const mapX = Math.floor((city.x / 100) * MAP_W);
         const mapY = Math.floor((city.y / 100) * MAP_H);
         console.log(`[App] City ${city.name}: percentage (${city.x},${city.y}) → map tile (${mapX},${mapY})`);
-        createCity(newWorld, mapX, mapY, index + 1, population);
+        const cityEntity = createCity(newWorld, mapX, mapY, index + 1, population);
+        newWorld.activeCities.push(cityEntity);
+        if (index === 0) newWorld.activeCityId = city.id;
       });
 
       console.log(`[App] Creating Player Entity...`);
@@ -445,7 +452,16 @@ function App() {
       });
     }, 1000);
 
-    return () => clearInterval(interval);
+    // Victory Subscription
+    const subVictory = (window as any).subscribeToEvent?.('victory_triggered', () => {
+      setShowVictoryScreen(true);
+      setIsPaused(true);
+    });
+
+    return () => {
+      clearInterval(interval);
+      subVictory?.();
+    };
   }, [gameState, isPaused, gameSpeed, world]);
 
   if (gameState === 'menu') {
@@ -494,6 +510,7 @@ function App() {
   return (
     <div className="app">
       <NotificationToast />
+      {world && <ScenarioModal world={world} />}
       <TopBar
         gameDate={{
           day: world?.day || 1,
@@ -541,6 +558,10 @@ function App() {
         }}
         onOpenMarketing={() => {
           setShowMarketingDashboard(true);
+          setSelectedEntityId(null);
+        }}
+        onOpenLegislation={() => {
+          setShowLegislationModal(true);
           setSelectedEntityId(null);
         }}
       />
@@ -818,6 +839,18 @@ function App() {
           <SettingsModal
              isOpen={showSettingsModal}
              onClose={() => setShowSettingsModal(false)}
+          />
+      )}
+      {showLegislationModal && world && (
+          <LegislationModal
+             world={world}
+             onClose={() => setShowLegislationModal(false)}
+          />
+      )}
+      {showVictoryScreen && world && (
+          <EndGameScreen
+             world={world}
+             onContinue={() => setShowVictoryScreen(false)}
           />
       )}
     </div>

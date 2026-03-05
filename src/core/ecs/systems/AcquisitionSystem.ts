@@ -218,16 +218,38 @@ export function createAcquisitionOffer(
   else if (premiumPercent >= 0) boardApproval += 10
   else boardApproval -= 20                              // Lowball = hostile
 
-  if (offerType === 'hostile') boardApproval -= 15      // Hostile offers are resisted
+  // Hostile Takeover Logic
+  let isMajorityOwner = false;
+  if (offerType === 'hostile') {
+    if (buyerEntityId === world.playerEntityId) {
+      const ownedShares = world.portfolio.find(p => p.entityId === targetEntityId)?.shares || 0;
+      const totalShares = Stock.sharesOutstanding[targetEntityId] || 1;
+      if (ownedShares / totalShares > 0.5) {
+        isMajorityOwner = true;
+      }
+    }
+    
+    if (isMajorityOwner) {
+      boardApproval = 100; // Forced takeover bypasses board
+    } else {
+      boardApproval -= 15; // Hostile offers are resisted without majority
+    }
+  }
   
   // Target financial health affects willingness
-  if (valuation.monthlyProfit < 0) boardApproval += 20  // Struggling company more willing
-  if (valuation.debtRatio > 0.5) boardApproval += 15    // Heavily indebted = escape route
+  if (!isMajorityOwner) {
+    if (valuation.monthlyProfit < 0) boardApproval += 20  // Struggling company more willing
+    if (valuation.debtRatio > 0.5) boardApproval += 15    // Heavily indebted = escape route
+  }
 
-  boardApproval = Math.max(5, Math.min(95, boardApproval))
+  boardApproval = Math.max(0, Math.min(100, boardApproval))
 
   // Antitrust Risk
-  const antitrustRisk = calculateAntitrustRisk(world, buyerEntityId, targetEntityId)
+  let antitrustRisk = calculateAntitrustRisk(world, buyerEntityId, targetEntityId)
+  if (isMajorityOwner) {
+     // If you already own 50%, antitrust probably already looked at you, but we'll cap it
+     antitrustRisk = Math.min(antitrustRisk, 30);
+  }
 
   // Names
   const buyerData = world.dataStore.getCompany(buyerEntityId)
@@ -287,9 +309,20 @@ function executeAcquisition(world: GameWorld, offer: AcquisitionOffer): Complete
   const target = offer.targetEntityId
 
   // 1. Financial Transaction
-  Finances.cash[buyer] -= offer.offerPrice
+  let finalPrice = offer.offerPrice;
   if (buyer === world.playerEntityId) {
-    world.cash -= offer.offerPrice
+    const portfolioItem = world.portfolio.find(p => p.entityId === target);
+    if (portfolioItem) {
+      const ownedFraction = portfolioItem.shares / Math.max(1, Stock.sharesOutstanding[target] || 1);
+      finalPrice = Math.floor(finalPrice * Math.max(0, 1 - ownedFraction));
+    }
+  }
+
+  Finances.cash[buyer] -= finalPrice
+  if (buyer === world.playerEntityId) {
+    world.cash -= finalPrice
+    // Clean up portfolio as the company is now fully owned/absorbed
+    world.portfolio = world.portfolio.filter(p => p.entityId !== target);
   }
 
   // 2. Transfer all buildings

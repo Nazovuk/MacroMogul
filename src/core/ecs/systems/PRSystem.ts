@@ -12,7 +12,9 @@ export const CRISIS_TYPES = {
   1: { name: 'Labor Strike', penaltyAmount: 15, duration: 6, message: 'Labor unions are protesting working conditions.' },
   2: { name: 'Data Breach', penaltyAmount: 25, duration: 12, message: 'Customer data was compromised.' },
   3: { name: 'Defective Product', penaltyAmount: 20, duration: 8, message: 'A major product line was recalled.' },
-  4: { name: 'Executive Scandal', penaltyAmount: 30, duration: 10, message: 'A C-level executive is embroiled in a scandal.' }
+  4: { name: 'Executive Scandal', penaltyAmount: 30, duration: 10, message: 'A C-level executive is embroiled in a scandal.' },
+  5: { name: 'Cyber Attack', penaltyAmount: 40, duration: 15, message: 'Infrastructure hit by major ransomware.' },
+  6: { name: 'Global Boycott', penaltyAmount: 35, duration: 20, message: 'Massive boycott organized on social media.' }
 };
 
 export const PRSystem = (world: GameWorld) => {

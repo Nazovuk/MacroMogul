@@ -35,13 +35,22 @@ import {
   DepartmentMission,
   JobCandidate,
   CharacterTrait,
-  LifestyleAsset
+  LifestyleAsset,
+  OrbitalLogistics,
+  SpaceElevator,
+  PlanetState,
+  MatterReplicator,
+  DysonGrid
 } from './components'
 import { DataStore } from '../data'
 import { BuildingType } from '../data/types'
-import { macroEconomySystem, marketingSystem, productionSystem, financialSystem, retailSystem, researchSystem, logisticsSystem, warehouseSystem, boardObjectiveSystem, stockMarketSystem, economySystem, competitorSystem, managementSystem, techSystem, acquisitionSystem } from './systems'
-import { PRSystem } from './systems/PRSystem';
-import { CareerSystem } from './systems/CareerSystem';
+import { macroEconomySystem, marketingSystem, productionSystem, financialSystem, retailSystem, researchSystem, logisticsSystem, warehouseSystem, boardObjectiveSystem, stockMarketSystem, economySystem, competitorSystem, managementSystem, techSystem, acquisitionSystem, geopoliticsSystem, espionageSystem, weatherSystem,  pricingSystem,
+  legislationSystem,
+  scenarioSystem,
+  PRSystem, CareerSystem, resourceExtractionSystem, regionalVPSystem,
+  galacticHarborSystem,
+  replicatorSystem
+} from './systems'
 import { buildHiringSystem } from './systems/HiringSystem';
 import { LifestyleSystem } from './systems/LifestyleSystem';
 // ============================================================================
@@ -122,6 +131,42 @@ export interface AnnualScorecard {
   consecutiveFailures: number; // Track for Game Over
 }
 
+export enum WeatherType {
+  Clear = 0,
+  Rain = 1,
+  Storm = 2,
+  Snow = 3,
+  Heatwave = 4
+}
+
+export interface WeatherState {
+  type: WeatherType;
+  remainingTicks: number;
+  severity: number; // 1-3 intensity multiplier
+}
+
+export type LegislationEffect = 'minWage' | 'carbonTax' | 'corporateTax' | 'antitrust' | 'importTariff' | 'ubi';
+
+export interface Legislation {
+  id: string;
+  name: string;
+  description: string;
+  effectType: LegislationEffect;
+  effectValue: number;
+  status: 'pending' | 'active' | 'defeated';
+  supportPoints: number; // Player's lobby points
+  totalPoints: number;   // Threshold to pass
+  remainingTicks: number;
+}
+
+export interface MonthlySnapshot {
+  timestamp: string; // ISO or "Year X Month Y"
+  marketCap: number; // in cents
+  revenue: number;   // in cents
+  employeeCount: number;
+  techLevel: number; // average tech level
+}
+
 export interface GameWorld {
   ecsWorld: IWorld
   tick: number
@@ -138,9 +183,17 @@ export interface GameWorld {
   techLookup: Map<number, Map<number, number>> // CompanyID -> ProductID -> TechLevel
   globalProductTech: Map<number, number> // ProductID -> Highest tech level in world (for obsolescence)
   techAlerts: Map<number, Set<number>> // CompanyID -> Set of product IDs needing R&D
+  
+  weather: WeatherState
+  activeCities: number[] // Entity IDs of active cities
+  activeCityId: string   // Currently viewed city (e.g., 'city_san_francisco')
   registeredCompanies: number[]
   portfolio: { entityId: number; shares: number; avgCostBasis: number }[]
   newsFeed: { id: string, type: 'market' | 'finance' | 'tech' | 'expansion', title: string, content: string, timestamp: number }[]
+  activeScenarios: string[]
+  activeWorldEvents: { type: string; remainingTicks: number; effectValue: number }[]
+  pendingBills: Legislation[]
+  activeLegislation: Legislation[]
   // M&A Engine
   pendingAcquisitions: AcquisitionOffer[]
   completedAcquisitions: CompletedAcquisition[]
@@ -149,6 +202,7 @@ export interface GameWorld {
   annualScorecards: AnnualScorecard[]
   consecutiveFailures: number
   lastObjectiveYear: number
+  historicalData: MonthlySnapshot[]
   hiringSystem?: any; // The instantiated hiring engine closure
   playerProfile?: {
     name: string;
@@ -193,6 +247,11 @@ export interface GameWorld {
     JobCandidate: typeof JobCandidate
     CharacterTrait: typeof CharacterTrait
     LifestyleAsset: typeof LifestyleAsset
+    OrbitalLogistics: typeof OrbitalLogistics
+    SpaceElevator: typeof SpaceElevator
+    PlanetState: typeof PlanetState
+    MatterReplicator: typeof MatterReplicator
+    DysonGrid: typeof DysonGrid
   }
 }
 
@@ -213,10 +272,18 @@ export function createGameWorld(seed: number = 12345): GameWorld {
     playerEntityId: 0,
     techLookup: new Map(),
     globalProductTech: new Map(),
+    historicalData: [],
     techAlerts: new Map(),
+    weather: { type: WeatherType.Clear, remainingTicks: 0, severity: 1 },
+    activeCities: [],
+    activeCityId: 'city_new_york', // Default starting city
     registeredCompanies: [],
     portfolio: [],
     newsFeed: [],
+    activeScenarios: [],
+    activeWorldEvents: [],
+    pendingBills: [],
+    activeLegislation: [],
     pendingAcquisitions: [],
     completedAcquisitions: [],
     boardObjectives: [],
@@ -256,7 +323,12 @@ export function createGameWorld(seed: number = 12345): GameWorld {
       DepartmentMission,
       JobCandidate,
       CharacterTrait,
-      LifestyleAsset
+      LifestyleAsset,
+      OrbitalLogistics,
+      SpaceElevator,
+      PlanetState,
+      MatterReplicator,
+      DysonGrid
     },
   }
 }
@@ -285,41 +357,49 @@ export async function initializeGameWorld(
  * Execute all logic systems for the world
  */
 export function runSystems(world: GameWorld) {
-  // 0. Macro Economy (produces rates/multipliers consumed by all other systems)
+  // 1. Global & Macro Systems (Iterate once, they query their own targets)
   macroEconomySystem(world)
+  legislationSystem(world)
+  scenarioSystem(world)
+  weatherSystem(world)
   
-  // 1. Production & Distribution
+  // 2. Production & Distribution
   productionSystem(world)
+  resourceExtractionSystem(world) // Vertical Integration
+  replicatorSystem(world) // Phase 7
   warehouseSystem(world)
   logisticsSystem(world)
+  galacticHarborSystem(world) // Phase 7
   
-  // 2. Financial / Market Systems (reads macro interest rates)
+  // 3. Economy & Markets
   economySystem(world)
   retailSystem(world)
   financialSystem(world)
+  stockMarketSystem(world)
+  pricingSystem(world)
   
-  // 3. AI / Tech / Brand Systems
+  // 4. Competition & Tech
   competitorSystem(world)
   researchSystem(world)
-  marketingSystem(world)
-  stockMarketSystem(world);
-  PRSystem(world);
-  CareerSystem(world);
-  LifestyleSystem(world);
+  techSystem(world)
   
+  // 5. Operations & PR
   if (world.hiringSystem) {
     world.hiringSystem(world);
   }
-  
-  // 4. Management & HR
   managementSystem(world)
-  // Update technology and handle product obsolescence
-  techSystem(world)
+  regionalVPSystem(world) // HQ Level 2 Automation
+  marketingSystem(world)
+  PRSystem(world)
   
-  // 5. M&A Engine (weekly processing)
+  // 6. Career & Acquisitions
+  CareerSystem(world)
+  LifestyleSystem(world)
   acquisitionSystem(world)
+  geopoliticsSystem(world)
+  espionageSystem(world)
   
-  // 6. CEO Performance & Annual Objectives (monthly)
+  // 7. Performance (Monthly)
   boardObjectiveSystem(world)
 }
 

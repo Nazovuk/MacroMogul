@@ -1,5 +1,5 @@
-import { defineQuery } from 'bitecs'
-import { Building, MarketData, Inventory, Company, CompanyTechnology, ProductBrand, CityEconomicData, Position } from '../components'
+import { defineQuery, hasComponent } from 'bitecs'
+import { Building, MarketData, Inventory, Company, CompanyTechnology, ProductBrand, CityEconomicData, Position, Finances } from '../components'
 import { GameWorld } from '../world'
 import { ProductCategory } from '../../data/types'
 
@@ -81,7 +81,7 @@ export const economySystem = (world: GameWorld) => {
     productTotals[prodId] = (productTotals[prodId] || 0) + appeal
   }
 
-  // Second pass: Update individual Market Share
+  // Second pass: Update individual Market Share and process true Sales
   for (const id of entities) {
     const prodId = Inventory.productId[id]
     if (prodId === 0 || !productTotals[prodId]) continue
@@ -91,26 +91,61 @@ export const economySystem = (world: GameWorld) => {
     const appeal = output * (MarketData.quality[id] / (MarketData.price[id] / 100 || 1)) * brandMultiplier
     
     const share = Math.round((appeal / productTotals[prodId]) * 100)
+    MarketData.marketShare[id] = share
     
-    // Capping logic: If total output > city demand, adjust share to represent real penetration
+    // True Demand Simulation
     const cityId = Position.cityId[id]
     const econ = cityEconomy[cityId] || { pop: 1000000, pp: 50, demandMult: 1.0 }
     const product = world.dataStore.getProduct(prodId)
     
-    // Estimated monthly demand = Pop * (PurchasingPower / 100) * CategoryFactor * MacroDemandMult
+    // Estimated TICK demand = (Monthly Demand) / TICKS_PER_MONTH
     const categoryFactor = product?.category === ProductCategory.RAW ? 0.3 : (product?.category === ProductCategory.CONSUMER ? 1.0 : 0.6)
-    const cityDemand = econ.pop * (econ.pp / 100) * categoryFactor * econ.demandMult
+    const monthlyCityDemand = econ.pop * (econ.pp / 100) * categoryFactor * econ.demandMult
+    const tickCityDemand = monthlyCityDemand / TICKS_PER_MONTH
     
-    // Total market penetration
-    const totalMarketAppeal = productTotals[prodId]
-    // Log saturation periodically for debugging
-    if (world.tick % 100 === 0 && id === entities[0]) {
-        console.log(`[Economy] Prod ${prodId} Saturation: ${(totalMarketAppeal / (cityDemand * 10) * 100).toFixed(1)}% | DemandMult: ${econ.demandMult.toFixed(2)}`)
+    // Total market penetration for this firm
+    const firmTickDemand = tickCityDemand * (share / 100)
+    
+    // Inventory Depletion & Revenue
+    const availableStock = Inventory.currentAmount[id] || 0
+    const unitsSold = Math.min(availableStock, firmTickDemand)
+    
+    if (unitsSold > 0) {
+      // Deplete stock
+      Inventory.currentAmount[id] -= unitsSold
+      
+      // Calculate revenue (price is in cents)
+      const revenue = Math.floor(unitsSold * MarketData.price[id])
+      
+      const compId = Company.companyId[id]
+      if (hasComponent(world.ecsWorld, Finances, compId)) {
+        Finances.cash[compId] += revenue
+        // Track monthly revenue at the company level
+        Company.currentMonthRevenue[compId] = (Company.currentMonthRevenue[compId] || 0) + revenue
+        
+        // Sync player cash if this is player's company
+        if (compId === world.playerEntityId) {
+          world.cash = Finances.cash[compId]
+        }
+      }
+      
+      // Dynamic Pricing Pressure (Weekly evaluations)
+      if (world.tick % 7 === 0) {
+        if (unitsSold >= availableStock * 0.95 && availableStock > 0) {
+          // Selling out instantly! Upward pressure
+          MarketData.price[id] = Math.floor(MarketData.price[id] * 1.01)
+        } else if (unitsSold < firmTickDemand * 0.2) {
+          // Negligible sales vs demand: Downward pressure (inventory stagnation)
+          MarketData.price[id] = Math.floor(MarketData.price[id] * 0.99)
+        }
+      }
     }
 
-    // In a more complex model, saturation would REDUCE actual sales.
-    // For now, we use it to represent how much of the potential demand is met.
-    MarketData.marketShare[id] = share
+    // Log saturation periodically for debugging
+    if (world.tick % 100 === 0 && id === entities[0]) {
+        const totalMarketAppeal = productTotals[prodId]
+        console.log(`[Economy] Prod ${prodId} Sales: ${unitsSold.toFixed(1)} units | Revenue: $${((unitsSold * MarketData.price[id])/100).toFixed(2)} | DemandMult: ${econ.demandMult.toFixed(2)} | TotalMarketAppeal: ${totalMarketAppeal.toFixed(1)}`)
+    }
 
     // Sync market share back to ProductBrand entity
     const compIdForBrand = Company.companyId[id]

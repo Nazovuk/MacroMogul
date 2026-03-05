@@ -180,7 +180,7 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
         <div className="dashboard-header">
           <div className="header-left">
             <span className="premium-icon">📣</span>
-            <h2>{t('pazarlama.dashboard_title', 'Pazarlama & Marka Yönetimi')}</h2>
+            <h2>{t('pazarlama.dashboard_title')}</h2>
           </div>
           <button className="premium-icon-btn close-btn" onClick={onClose} style={{ '--btn-color': '#ef4444' } as React.CSSProperties}>
             ✕<div className="btn-glow"></div>
@@ -190,7 +190,7 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
         {/* Global KPIs */}
         <div className="marketing-kpi-bar">
           <div className="kpi-card">
-            <span className="kpi-label">Halkın Güveni (Public Trust)</span>
+            <span className="kpi-label">{t('pazarlama.halkin_guveni')}</span>
             {marketingData.publicTrust ? (
               <span className={`kpi-value ${marketingData.publicTrust.score > 70 ? 'success' : marketingData.publicTrust.score < 40 ? 'danger' : 'highlight'}`}>
                 {Math.floor(marketingData.publicTrust.score)}%
@@ -200,23 +200,23 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
             )}
           </div>
           <div className="kpi-card">
-            <span className="kpi-label">{t('pazarlama.global_itibar', 'Kurumsal İtibar')}</span>
+            <span className="kpi-label">{t('pazarlama.global_itibar')}</span>
             <span className="kpi-value highlight">{Math.floor(marketingData.globalRep)}%</span>
           </div>
           <div className="kpi-card">
-            <span className="kpi-label">{t('pazarlama.pricing_power', 'Fiyatlandırma Gücü')}</span>
+            <span className="kpi-label">{t('pazarlama.pricing_power')}</span>
             <span className="kpi-value highlight">{pricingPower}%</span>
           </div>
           <div className="kpi-card">
-            <span className="kpi-label">{t('pazarlama.total_reach', 'Global Erişim')}</span>
+            <span className="kpi-label">{t('pazarlama.total_reach')}</span>
             <span className="kpi-value">{(marketingData.totalReach / 1000).toFixed(1)}M</span>
           </div>
           <div className="kpi-card">
-            <span className="kpi-label">{t('pazarlama.monthly_budget', 'Aylık Bütçe')}</span>
+            <span className="kpi-label">{t('pazarlama.monthly_budget')}</span>
             <span className="kpi-value">${(marketingData.totalSpend / 100000).toLocaleString()}K</span>
           </div>
           <div className="kpi-card" style={{ borderLeft: '1px solid rgba(255,255,255,0.1)', paddingLeft: '15px' }}>
-            <span className="kpi-label">{roleLevel < 5 ? 'Departman Bütçesi' : 'Şirket Kasası'}</span>
+            <span className="kpi-label">{roleLevel < 5 ? t('hq.org.department_budget') : t('management.company_vault')}</span>
             <span className="kpi-value" style={{ color: '#10b981' }}>${(availableFunds / 100).toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
           </div>
         </div>
@@ -224,19 +224,19 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
         {/* Tabs */}
         <div className="dashboard-tabs">
           <button className={activeTab === 'overview' ? 'active' : ''} onClick={() => setActiveTab('overview')}>
-            {t('pazarlama.ozet', 'Marka Özeti')}
+            {t('pazarlama.ozet')}
           </button>
           <button className={activeTab === 'brands' ? 'active' : ''} onClick={() => setActiveTab('brands')}>
-            {t('pazarlama.portfoy', 'Ürün Portföyü')} ({marketingData.brands.length})
+            {t('pazarlama.portfoy')} ({marketingData.brands.length})
           </button>
           <button className={activeTab === 'campaigns' ? 'active' : ''} onClick={() => setActiveTab('campaigns')}>
-            {t('pazarlama.kampanyalar', 'Ürün Kampanyaları')} ({marketingData.campaigns.length})
+            {t('pazarlama.kampanyalar')} ({marketingData.campaigns.length})
           </button>
           <button className={activeTab === 'pr' ? 'active' : ''} onClick={() => setActiveTab('pr')} style={{ color: marketingData.publicTrust?.crisisId ? '#ef4444' : ''}}>
-            Halkla İlişkiler & Kriz {marketingData.publicTrust?.crisisId ? '⚠️' : ''}
+            {t('pazarlama.pr_kriz')} {marketingData.publicTrust?.crisisId ? '⚠️' : ''}
           </button>
           <button className={activeTab === 'intelligence' ? 'active' : ''} onClick={() => setActiveTab('intelligence')}>
-            {t('pazarlama.intelligence', 'Pazar İstihbaratı')}
+            {t('pazarlama.intelligence')}
           </button>
         </div>
 
@@ -251,7 +251,7 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
                        <span className="brand-icon">🏷️</span>
                        <div>
                          <div style={{ fontWeight: 700 }}>{t(`products.${brand.productName}`)}</div>
-                         <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Market Payı: {brand.marketShare}%</div>
+                          <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{t('pazarlama.market_payi')}: {brand.marketShare}%</div>
                        </div>
                      </div>
                      <div className={`brand-status-icon ${brand.awareness > 60 ? 'success' : 'warning'}`}>●</div>
@@ -260,7 +260,7 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
                    <div className="brand-stats-rows">
                      <div className="brand-stat-row">
                        <div className="stat-label-line">
-                         <span>Bilinirlik</span>
+                          <span>{t('pazarlama.bilinirlik')}</span>
                          <span>{Math.floor(brand.awareness)}%</span>
                        </div>
                        <div className="progress-bar-bg">
@@ -270,7 +270,7 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
                      
                      <div className="brand-stat-row">
                        <div className="stat-label-line">
-                         <span>Sadakat</span>
+                          <span>{t('pazarlama.sadakat')}</span>
                          <span>{Math.floor(brand.loyalty)}%</span>
                        </div>
                        <div className="progress-bar-bg">
@@ -282,7 +282,7 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
                )) : (
                  <div className="premium-empty-state">
                    <span className="empty-icon">📢</span>
-                   <p>Henüz aktif bir markanız bulunmuyor. Satış ofisi kurun ve reklam bütçesi ayırın.</p>
+                    <p>{t('pazarlama.aktif_marka_yok')}</p>
                  </div>
                )}
             </div>
@@ -291,21 +291,21 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
           {activeTab === 'campaigns' && (
             <div className="campaign-grid">
               <div className="campaign-row" style={{ background: 'transparent', fontWeight: 600, fontSize: '0.8rem', color: '#94a3b8' }}>
-                <div>ÜRÜN / OFİS</div>
-                <div>KAMPANYA TÜRÜ</div>
-                <div>VERİMLİLİK</div>
-                <div>AYLIK BÜTÇE</div>
-                <div>ERİŞİM</div>
+                <div>{t('pazarlama.urun_ofis')}</div>
+                <div>{t('pazarlama.kampanya_turu')}</div>
+                <div>{t('pazarlama.verimlilik')}</div>
+                <div>{t('pazarlama.aylik_butce')}</div>
+                <div>{t('pazarlama.erisim')}</div>
               </div>
               {marketingData.campaigns.map(c => (
                 <div key={c.id} className="campaign-row">
                   <div style={{ fontWeight: 600 }}>#{c.id} {t(`products.${c.productName}`)}</div>
                   <div>
                     <span className={`campaign-type-badge ${c.isOperational ? 'status-active' : ''}`}>
-                      {c.campaignType === 0 ? 'Kitle İletişim' : 
-                       c.campaignType === 1 ? 'Dijital' :
-                       c.campaignType === 2 ? 'Premium' :
-                       c.campaignType === 3 ? 'Gerilla' : 'PR & İtibar'}
+                      {c.campaignType === 0 ? t('pazarlama.kitle_iletisim') : 
+                       c.campaignType === 1 ? t('pazarlama.dijital') :
+                       c.campaignType === 2 ? t('pazarlama.premium') :
+                       c.campaignType === 3 ? t('pazarlama.gerilla') : t('pazarlama.pr_itibar')}
                     </span>
                   </div>
                   <div className={c.efficiency > 70 ? 'success' : 'warning'}>{c.efficiency}%</div>
@@ -320,7 +320,7 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
             <div className="intelligence-feed">
                <div className="intelligence-section">
                   <h4 style={{ color: '#e94560', marginBottom: '15px', borderBottom: '1px solid rgba(233,69,96,0.3)', paddingBottom: '5px' }}>
-                    Rekabet Analizi & Tehditler
+                    {t('pazarlama.rekabet_analizi')}
                   </h4>
                   {world.newsFeed.filter(n => n.type === 'market' || n.type === 'tech').slice(0, 10).map((news, idx) => (
                     <div key={news.id || idx} className="intelligence-item">
@@ -331,7 +331,7 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
                   ))}
                   {world.newsFeed.filter(n => n.type === 'market').length === 0 && (
                      <div className="premium-empty-state">
-                        <p>Pazar sakin. Ciddi bir rakip hamlesi tespit edilmedi.</p>
+                        <p>{t('pazarlama.pazar_sakin')}</p>
                      </div>
                   )}
                </div>
@@ -343,9 +343,9 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
                 <div className="pr-header" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
                    {/* Trust Health */}
                    <div className="glass-panel" style={{ padding: '20px' }}>
-                      <h3 style={{ color: '#94a3b8', marginBottom: '15px' }}>Marka Sağlığı</h3>
+                      <h3 style={{ color: '#94a3b8', marginBottom: '15px' }}>{t('pazarlama.marka_sagligi')}</h3>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                         <span>Halkın Güveni (Trust)</span>
+                         <span>{t('pazarlama.halkin_guveni')}</span>
                          <span className={marketingData.publicTrust?.score && marketingData.publicTrust.score > 60 ? 'success' : 'danger'} style={{ fontSize: '1.5rem', fontWeight: 800 }}>
                             {Math.floor(marketingData.publicTrust?.score || 50)}%
                          </span>
@@ -355,7 +355,7 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
                       </div>
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                         <span>Kontroversiyel Durum (Controversy)</span>
+                         <span>{t('pazarlama.kontroversiyel_durum')}</span>
                          <span className={marketingData.publicTrust?.controversy && marketingData.publicTrust.controversy > 20 ? 'danger' : 'success'} style={{ fontSize: '1.2rem', fontWeight: 800 }}>
                             {Math.floor(marketingData.publicTrust?.controversy || 0)}%
                          </span>
@@ -368,7 +368,7 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
                    {/* Active Crisis Alert */}
                    <div className="glass-panel" style={{ padding: '20px', border: marketingData.publicTrust?.crisisId ? '1px solid #ef4444' : '1px solid rgba(255,255,255,0.05)' }}>
                       <h3 style={{ color: marketingData.publicTrust?.crisisId ? '#ef4444' : '#94a3b8', marginBottom: '15px' }}>
-                         {marketingData.publicTrust?.crisisId ? '⚠️ AKTİF KRİZ' : 'Kriz Durumu'}
+                         {marketingData.publicTrust?.crisisId ? t('pazarlama.aktif_kriz') : t('pazarlama.kriz_durumu')}
                       </h3>
                       {marketingData.publicTrust?.crisisId && marketingData.publicTrust.crisisId > 0 ? (
                          <div>
@@ -379,30 +379,30 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
                                {CRISIS_TYPES[marketingData.publicTrust.crisisId as keyof typeof CRISIS_TYPES]?.message}
                             </p>
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#94a3b8' }}>
-                               <span>Kalan Süre: {marketingData.publicTrust.crisisDuration} Ay</span>
-                               <span>Etki: Yüksek</span>
+                               <span>{t('pazarlama.kalan_sure')}: {marketingData.publicTrust.crisisDuration} {t('pazarlama.ay')}</span>
+                               <span>{t('pazarlama.etki')}: {t('pazarlama.etki_yuksek')}</span>
                             </div>
                          </div>
                       ) : (
                          <div className="premium-empty-state" style={{ padding: '20px 0' }}>
                             <span className="empty-icon">🛡️</span>
-                            <p>Şirket şu anda herhangi bir kriz veya skandal ile karşı karşıya değil.</p>
+                            <p>{t('pazarlama.kriz_yok')}</p>
                          </div>
                       )}
                    </div>
                 </div>
 
                 {/* Response Actions */}
-                <h3 style={{ color: '#cbd5e1', marginBottom: '15px' }}>Halkla İlişkiler Kampanyaları</h3>
+                <h3 style={{ color: '#cbd5e1', marginBottom: '15px' }}>{t('pazarlama.pr_kampanyalari')}</h3>
                 <div className="pr-actions-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '15px' }}>
                    
                    {/* Campaign 1 */}
                    <div className="glass-panel" style={{ padding: '15px' }}>
-                      <h4 style={{ color: '#3b82f6', marginBottom: '10px' }}>CSR / Sosyal Sorumluluk</h4>
-                      <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '15px', height: '40px' }}>Çevreci ve toplumsal projelerle halkın güvenini uzun vadede artırın.</p>
+                      <h4 style={{ color: '#3b82f6', marginBottom: '10px' }}>{t('pazarlama.csr_title')}</h4>
+                      <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '15px', height: '40px' }}>{t('pazarlama.csr_desc')}</p>
                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                          <span style={{ fontWeight: 700 }}>$500K / Ay</span>
-                         <button className="premium-btn primary" onClick={() => {
+                          <button className="premium-btn primary" onClick={() => {
                              if (!playerCompanyId || !handleSpend(500000)) return;
                              const cId = addEntity(world.ecsWorld);
                              addComponent(world.ecsWorld, Company, cId);
@@ -413,18 +413,18 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
                              PRCampaign.monthlyBudget[cId] = 500000;
                              PRCampaign.monthsRemaining[cId] = 6;
                              PRCampaign.effectiveness[cId] = 10;
-                             window.dispatchEvent(new CustomEvent('notification', { detail: { message: 'CSR Kampanyası Başlatıldı.', type: 'success' } }));
-                         }}>Kampanya Başlat</button>
+                             window.dispatchEvent(new CustomEvent('notification', { detail: { message: t('notifications.csr_started'), type: 'success' } }));
+                         }}>{t('pazarlama.kampanya_baslat')}</button>
                       </div>
                    </div>
 
                    {/* Campaign 2 */}
                    <div className="glass-panel" style={{ padding: '15px', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
-                      <h4 style={{ color: '#ef4444', marginBottom: '10px' }}>Damage Control (Hasar Kontrol)</h4>
-                      <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '15px', height: '40px' }}>Kriz anında medyayı yöneterek Controversy (Söylenti) seviyesini hızla düşürün.</p>
+                      <h4 style={{ color: '#ef4444', marginBottom: '10px' }}>{t('pazarlama.damage_control_title')}</h4>
+                      <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '15px', height: '40px' }}>{t('pazarlama.damage_control_desc')}</p>
                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                          <span style={{ fontWeight: 700 }}>$1.5M / Ay</span>
-                         <button className="premium-btn" style={{ background: 'rgba(239, 68, 68, 0.2)', border: '1px solid #ef4444', color: '#fff' }} onClick={() => {
+                          <button className="premium-btn" style={{ background: 'rgba(239, 68, 68, 0.2)', border: '1px solid #ef4444', color: '#fff' }} onClick={() => {
                              if (!playerCompanyId || !handleSpend(1500000)) return;
                              const cId = addEntity(world.ecsWorld);
                              addComponent(world.ecsWorld, Company, cId);
@@ -435,8 +435,8 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
                              PRCampaign.monthlyBudget[cId] = 1500000;
                              PRCampaign.monthsRemaining[cId] = 3;
                              PRCampaign.effectiveness[cId] = 30; // High controversy reduction
-                             window.dispatchEvent(new CustomEvent('notification', { detail: { message: 'Hasar Kontrol Operasyonu Başladı.', type: 'warning' } }));
-                         }}>Krize Müdahale</button>
+                             window.dispatchEvent(new CustomEvent('notification', { detail: { message: t('notifications.damage_control_started'), type: 'warning' } }));
+                         }}>{t('pazarlama.krize_mudahale')}</button>
                       </div>
                    </div>
 
@@ -445,16 +445,16 @@ export function MarketingDashboard({ world, onClose }: MarketingDashboardProps) 
                 {/* Active PR Campaigns Feed */}
                 {marketingData.prCampaigns.length > 0 && (
                    <div style={{ marginTop: '20px' }}>
-                      <h4 style={{ color: '#cbd5e1', marginBottom: '10px' }}>Devam Eden PR Çalışmaları</h4>
+                       <h4 style={{ color: '#cbd5e1', marginBottom: '10px' }}>{t('pazarlama.devam_eden_pr')}</h4>
                       {marketingData.prCampaigns.map(c => (
                          <div key={c.id} className="glass-panel" style={{ padding: '10px 15px', marginBottom: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <div>
-                               <span className="status-active" style={{ fontSize: '0.75rem', padding: '2px 6px', borderRadius: '4px', marginRight: '10px' }}>AKTİF</span>
-                               <span style={{ fontWeight: 600 }}>{c.type === 1 ? 'Sosyal Sorumluluk (CSR)' : c.type === 2 ? 'Hasar Kontrolü' : 'PR Çalışması'}</span>
+                                <span className="status-active" style={{ fontSize: '0.75rem', padding: '2px 6px', borderRadius: '4px', marginRight: '10px' }}>{t('pazarlama.aktif')}</span>
+                               <span style={{ fontWeight: 600 }}>{c.type === 1 ? t('pazarlama.sosyal_sorumluluk') : c.type === 2 ? t('pazarlama.hasar_kontrolu_full') : t('pazarlama.pr_calismasi')}</span>
                             </div>
                             <div style={{ display: 'flex', gap: '20px', fontSize: '0.85rem', color: '#94a3b8' }}>
-                               <span>Kalan Süre: {c.monthsRemaining} Ay</span>
-                               <span>Aylık Bütçe: ${(c.budget / 1000).toFixed(0)}K</span>
+                               <span>{t('pazarlama.kalan_sure')}: {c.monthsRemaining} {t('pazarlama.ay')}</span>
+                               <span>{t('pazarlama.aylik_butce')}: ${(c.budget / 1000).toFixed(0)}K</span>
                             </div>
                          </div>
                       ))}

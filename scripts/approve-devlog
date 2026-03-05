@@ -1,27 +1,53 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="$(git rev-parse --show-toplevel)"
-cd "$ROOT"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_ROOT"
 
 PROPOSED=".antigravity/DEV_LOG.proposed.md"
 ACTIVE=".antigravity/DEV_LOG.md"
 
-if [ ! -f "$PROPOSED" ]; then
-  echo "ERROR: $PROPOSED not found."
+if [[ ! -f "$PROPOSED" ]]; then
+  echo "ERROR: $PROPOSED not found. Agent must generate it first."
   exit 1
 fi
 
-# unlock active if locked
+# Optional: phase id string for commit/tag message
+PHASE_ID="${1:-}"
+
+# Temporarily unlock, overwrite, relock
 chmod u+w "$ACTIVE" 2>/dev/null || true
-
-# promote proposed -> active
 cp "$PROPOSED" "$ACTIVE"
-
-git add "$ACTIVE"
-git commit -m "chore(devlog): approve proposed DEV_LOG" || true
-
-# re-lock
 chmod a-w "$ACTIVE" 2>/dev/null || true
 
-echo "OK: Approved and locked $ACTIVE"
+# Commit (bypass sacred-file hook intentionally)
+git add "$ACTIVE"
+
+MSG="chore(devlog): approve proposed DEV_LOG"
+if [[ -n "$PHASE_ID" ]]; then
+  MSG="$MSG ($PHASE_ID)"
+fi
+
+git commit --no-verify -m "$MSG" >/dev/null || {
+  echo "NOTE: Nothing to commit (content unchanged)."
+}
+
+# Auto-tag: next MM_CHECKPOINT_XX
+LAST_NUM="$(git tag -l 'MM_CHECKPOINT_*' \
+  | sed -E 's/.*_([0-9]+)$/\1/' \
+  | sort -n \
+  | tail -1 || true)"
+
+if [[ -z "${LAST_NUM:-}" ]]; then
+  NEXT_NUM=1
+else
+  NEXT_NUM=$((10#$LAST_NUM + 1))
+fi
+
+TAG="MM_CHECKPOINT_$(printf '%02d' "$NEXT_NUM")"
+git tag -a "$TAG" -m "Approved DEV_LOG${PHASE_ID:+: $PHASE_ID}" 2>/dev/null || {
+  echo "NOTE: Tag $TAG already exists; skipping tag."
+}
+
+echo "OK: DEV_LOG approved -> committed -> tagged ($TAG)"
+git show -s --oneline --decorate

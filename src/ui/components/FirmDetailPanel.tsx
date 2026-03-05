@@ -188,7 +188,7 @@ export function FirmDetailPanel({
       reqs.forEach(req => {
         // Find potential suppliers that produce this product
         const potentialIds = getPotentialSuppliers(req.slot);
-        const result = findOptimalSupplier(req.prodId, entityId, Array.from(potentialIds));
+        const result = findOptimalSupplier(world, req.prodId, entityId, Array.from(potentialIds));
         
         if (result && result.supplierId !== 0) {
           const supplierId = result.supplierId;

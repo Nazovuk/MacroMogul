@@ -5,11 +5,9 @@ import "./SettingsModal.css";
 type Props = {
   isOpen: boolean;
   onClose: () => void;
-  language?: string;
-  onChangeLanguage?: (lang: string) => void;
 };
 
-export function SettingsModal({ isOpen, onClose, language = "en", onChangeLanguage }: Props) {
+export function SettingsModal({ isOpen, onClose }: Props) {
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -48,20 +46,7 @@ export function SettingsModal({ isOpen, onClose, language = "en", onChangeLangua
                 </div>
             </div>
 
-            <div className="settings-group">
-                <h3>{t('settings.language')}</h3>
-                <div className="settings-row">
-                    <select
-                        className="premium-select"
-                        value={language}
-                        onChange={(e) => onChangeLanguage?.(e.target.value)}
-                        aria-label={t('settings.language')}
-                    >
-                        <option value="en">English</option>
-                        <option value="tr">Türkçe</option>
-                    </select>
-                </div>
-            </div>
+
         </div>
 
         <div className="modal-footer">

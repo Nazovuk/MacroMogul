@@ -41,6 +41,8 @@ export enum EntityKind {
   Bank = 6,
   Executive = 7,
   Vehicle = 8,
+  OrbitalPlatform = 9,
+  Planet = 10,
 }
 
 // ============================================================================
@@ -498,4 +500,52 @@ export const CityEconomicData = defineComponent({
   taxRate: Types.ui8,               // Corporate tax rate (0-100%)
   industryDemandMult: Types.f64,    // Global demand multiplier (1.0 = normal)
   gdpGrowthRate: Types.f64,         // Annualized GDP growth (basis points)
+})
+
+// ============================================================================
+// GALACTIC & POST-SCARCITY COMPONENTS (Phase 7)
+// ============================================================================
+
+/**
+ * OrbitalLogistics handles surface-to-orbit and inter-planetary transit.
+ */
+export const OrbitalLogistics = defineComponent({
+  originCityId: Types.ui8,
+  targetPlanetId: Types.ui8,     // 0=Terra, 1=Moon, 2=Mars
+  transitTimeRemaining: Types.ui32,
+  capacity: Types.f64,
+  currentLoad: Types.f64,
+  productId: Types.ui16,
+  status: Types.ui8,             // 0=Idle, 1=InTransit, 2=Docked
+})
+
+export const SpaceElevator = defineComponent({
+  throughput: Types.f64,         // Max tons per tick
+  efficiency: Types.ui8,         // 0-100
+  baseUpkeep: Types.f64,
+})
+
+export const PlanetState = defineComponent({
+  planetId: Types.ui8,           // 0=Terra, 1=Moon, 2=Mars, 3=Asteroid Belt
+  totalPopulation: Types.ui32,
+  habitableIndex: Types.ui8,     // 0-100
+  resourceRichness: Types.ui8,   // 0-100
+  isColonized: Types.ui8,
+})
+
+/**
+ * MatterReplicator allows zero-input production of basic materials
+ * after a massive energy up-front cost.
+ */
+export const MatterReplicator = defineComponent({
+  productId: Types.ui16,
+  energyConsumption: Types.ui32,
+  outputRate: Types.f64,
+  recalculationTick: Types.ui32,
+})
+
+export const DysonGrid = defineComponent({
+  totalEnergyOutput: Types.f64,
+  gridStability: Types.ui8,      // 0-100
+  maintenanceThreshold: Types.ui8,
 })

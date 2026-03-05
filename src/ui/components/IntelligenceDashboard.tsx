@@ -6,6 +6,7 @@ import {
   Company, AIController, Finances, MarketData, 
   ProductBrand, HumanResources, Strike, Building, Position
 } from '../../core/ecs/components';
+import { attemptTechTheft, attemptPoaching } from '../../core/ecs/systems/EspionageSystem';
 import './IntelligenceDashboard.css';
 
 interface IntelligenceDashboardProps {
@@ -15,7 +16,7 @@ interface IntelligenceDashboardProps {
 
 export function IntelligenceDashboard({ world, onClose }: IntelligenceDashboardProps) {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState<'ai_profiles' | 'market_intelligence' | 'management' | 'news'>('ai_profiles');
+  const [activeTab, setActiveTab] = useState<'ai_profiles' | 'market_intelligence' | 'management' | 'news' | 'covert_ops'>('ai_profiles');
 
   // 1. Gather AI Profiles
   const aiProfiles = useMemo(() => {
@@ -164,6 +165,14 @@ export function IntelligenceDashboard({ world, onClose }: IntelligenceDashboardP
             >
               <span className="link-icon">👥</span>
               {t('intelligence.management')}
+            </button>
+            <button 
+              className={`sidebar-link ${activeTab === 'covert_ops' ? 'active' : ''}`}
+              onClick={() => setActiveTab('covert_ops')}
+              style={{marginTop: '20px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '10px'}}
+            >
+              <span className="link-icon">🕵️</span>
+              Covert Ops
             </button>
           </nav>
 
@@ -350,6 +359,55 @@ export function IntelligenceDashboard({ world, onClose }: IntelligenceDashboardP
                       );
                     })}
                   </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'covert_ops' && (
+              <div className="covert-ops-panel">
+                <div className="section-banner" style={{background: 'linear-gradient(135deg, #111827 0%, #000000 100%)', borderLeft: '4px solid #ef4444'}}>
+                  <h3>🕵️ {t('intelligence.covert_ops_title')}</h3>
+                  <p>{t('intelligence.covert_ops_desc')}</p>
+                </div>
+                
+                <div className="ops-grid" style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px', padding: '20px'}}>
+                  {aiProfiles.map(ai => {
+                    const playerCash = Finances.cash[world.playerEntityId] || 0;
+                    return (
+                      <div key={ai.id} className="op-card" style={{background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,0,0,0.2)', borderRadius: '8px', padding: '15px'}}>
+                        <h4>{ai.name} <span style={{fontSize: '0.8rem', color: '#9ca3af'}}>({ai.threatLevel})</span></h4>
+                        
+                        <div className="op-actions" style={{marginTop: '15px', display: 'flex', flexDirection: 'column', gap: '10px'}}>
+                          <button 
+                            className="btn-danger" 
+                            disabled={playerCash < 10_000_000_00}
+                            onClick={() => attemptTechTheft(world, world.playerEntityId, ai.id, 1)} // Assuming product ID 1 for now
+                            style={{width: '100%', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid #ef4444', color: '#fca5a5', padding: '8px', borderRadius: '4px', cursor: playerCash >= 10_000_000_00 ? 'pointer' : 'not-allowed', opacity: playerCash >= 10_000_000_00 ? 1 : 0.5}}
+                          >
+                            🧪 {t('intelligence.steal_rd')}
+                          </button>
+                          
+                          <button 
+                            className="btn-warning"
+                            disabled={playerCash < 5_000_000_00}
+                            onClick={() => attemptPoaching(world, world.playerEntityId, ai.id, 2, 2_000_000_00)} // CTO
+                            style={{width: '100%', background: 'rgba(245, 158, 11, 0.1)', border: '1px solid #f59e0b', color: '#fcd34d', padding: '8px', borderRadius: '4px', cursor: playerCash >= 5_000_000_00 ? 'pointer' : 'not-allowed', opacity: playerCash >= 5_000_000_00 ? 1 : 0.5}}
+                          >
+                            👥 {t('intelligence.poach_cto')}
+                          </button>
+
+                          <button 
+                            className="btn-warning"
+                            disabled={playerCash < 5_000_000_00}
+                            onClick={() => attemptPoaching(world, world.playerEntityId, ai.id, 3, 2_000_000_00)} // CMO
+                            style={{width: '100%', background: 'rgba(245, 158, 11, 0.1)', border: '1px solid #f59e0b', color: '#fcd34d', padding: '8px', borderRadius: '4px', cursor: playerCash >= 5_000_000_00 ? 'pointer' : 'not-allowed', opacity: playerCash >= 5_000_000_00 ? 1 : 0.5}}
+                          >
+                            👥 {t('intelligence.poach_cmo')}
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
             )}

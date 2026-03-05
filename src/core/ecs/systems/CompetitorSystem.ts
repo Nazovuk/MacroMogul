@@ -56,10 +56,15 @@ export const competitorSystem = (world: GameWorld) => {
     const cash = Finances.cash[aiId]
     const currentDebt = Finances.debt[aiId] || 0
     const lastAction = AIController.lastActionTick[aiId]
-    const personality = AIController.personality[aiId] || 0 // 0: Aggr, 1: Bal, 2: Cons
+    const personality = AIController.personality[aiId] || 0 // 0: Aggr, 1: Bal, 2: Cons, 3: Predatory
     
     // AI acts every 30 ticks (approx 1 game month)
     if (world.tick - lastAction < 30) continue
+
+    // ─── 0. PREDATORY BEHAVIOR: HOSTILE TAKEOVERS ───
+    if (personality === 3 && cash > 10000000) { // $100k+ for takeovers
+        evaluateHostileTakeover(world, aiId);
+    }
 
     // ─── 1. ADVANCED FINANCIAL MANAGEMENT ───
     const creditRating = Finances.creditRating[aiId] || 50
@@ -533,6 +538,24 @@ function manageAIMarketing(world: GameWorld, aiId: number, personality: number) 
             if (awareness > 90) spendModifier = 0.4; // Maintain only
             else if (awareness < 20) spendModifier = 1.5; // Aggressive push
 
+            // --- OVERSTOCK REACTION ---
+            // Check if we have high inventory for this product to trigger emergency liquidation marketing
+            const stores = Array.from(defineQuery([Building, Inventory, RetailPlot, Company])(world.ecsWorld))
+                .filter(eid => Company.companyId[eid] === companyId && Inventory.productId[eid] === productId);
+            
+            if (stores.length > 0) {
+                let totalUtil = 0;
+                for (const sid of stores) {
+                    totalUtil += (Inventory.currentAmount[sid] || 0) / (Inventory.capacity[sid] || 1);
+                }
+                const avgUtilization = totalUtil / stores.length;
+                if (avgUtilization > 0.8) {
+                    // Overstocked! Boost marketing to clear inventory
+                    spendModifier *= 2.5;
+                    MarketingOffice.campaignType[mid] = 0; // Mass Media for broad reach (liquidation)
+                }
+            }
+
             // Set Demographic based on personality
             if (personality === 0) MarketingOffice.targetDemographic[mid] = 1; // Youth (Viral)
             else if (personality === 2) MarketingOffice.targetDemographic[mid] = 3; // Premium (Loyal)
@@ -624,6 +647,8 @@ function updateAIResearch(world: GameWorld, aiId: number) {
       }
     }
   }
+
+  return world
 }
 
 // Helper to dispatch game events for the UI
@@ -944,6 +969,37 @@ function makeStrategicDecision(world: GameWorld, aiId: number, intelligence: Map
             }
         }
         
+        // --- NEW: Supply Shortage Check ---
+        if (inMarket) {
+            const stores = myBuildings.filter(eid => 
+                Inventory.productId[eid] === pid && 
+                (world.dataStore.getBuilding(Building.buildingTypeId[eid])?.type === BuildingType.RETAIL || 
+                 world.dataStore.getBuilding(Building.buildingTypeId[eid])?.type === BuildingType.SUPERMARKET)
+            );
+            
+            if (stores.length > 0) {
+                // Check if we are chronically sold out
+                let isSoldOut = true;
+                for (const store of stores) {
+                    const cap = Inventory.capacity[store] || 1;
+                    const stock = Inventory.currentAmount[store] || 0;
+                    if (stock / cap > 0.15) {
+                        isSoldOut = false;
+                        break;
+                    }
+                }
+                
+                if (isSoldOut && cash > 100000) {
+                    // We are selling out! Expand production or retail presence.
+                    return {
+                        action: 'expand',
+                        targetProductId: pid,
+                        reason: 'strategic_reasons.supply_shortage'
+                    };
+                }
+            }
+        }
+        
         // --- NEW: Tech Defense Check ---
         if (inMarket && hasTechAlert(world, companyId, pid)) {
             // My product is obsolete!
@@ -1056,7 +1112,88 @@ function autoLinkAISupplyChains(world: GameWorld, aiId: number) {
                       LogisticSupply.transportCost[bid] = 50;
                   }
               }
+              }
           }
       }
   }
+
+// --- AI HELPER FUNCTIONS ---
+
+function evaluateHostileTakeover(world: GameWorld, aiId: number) {
+  const cash = Finances.cash[aiId];
+  const aiCompanyId = Company.companyId[aiId];
+  
+  // Find a target building
+  const target = findHighValueTarget(world, aiCompanyId);
+  if (!target) return;
+
+  const bData = world.dataStore.getBuilding(Building.buildingTypeId[target.eid]);
+  if (!bData) return;
+
+  // Takeover cost: 2.5x - 4x base cost depending on profitability
+  const premium = 3.0;
+  const takeoverPrice = Math.floor(bData.baseCost * 100 * premium);
+
+  if (cash > takeoverPrice) {
+      const targetOwnerId = Company.companyId[target.eid];
+      const targetCompanyName = world.dataStore.getCompany(targetOwnerId)?.name || "Unknown Corp";
+      const aiCompanyName = world.dataStore.getCompany(aiCompanyId)?.name || "Predatory Corp";
+
+      // Execute Takeover
+      Finances.cash[aiId] -= takeoverPrice;
+      if (targetOwnerId > 0) {
+          Finances.cash[targetOwnerId] += takeoverPrice;
+      } else {
+          // Player
+          world.cash += takeoverPrice;
+      }
+
+      // Change Ownership
+      Company.companyId[target.eid] = aiCompanyId;
+
+      // Notify
+      const msg = `Hostile Takeover: ${aiCompanyName} has acquired ${bData.name} from ${targetCompanyName} for $${(takeoverPrice/100).toLocaleString()}!`;
+      console.log(`[Competitor] ${msg}`);
+      notifyUI(`notifications.hostile_takeover|{"predator":"${aiCompanyName}","target":"${targetCompanyName}","building":"${bData.name}"}`, 'danger');
+
+      world.newsFeed.unshift({
+          id: `takeover_${world.tick}_${target.eid}`,
+          type: 'market',
+          title: `news.hostile_takeover_title`,
+          content: `news.hostile_takeover_content|{"predator":"${aiCompanyName}","target":"${targetCompanyName}","building":"${bData.name}"}`,
+          timestamp: Date.now()
+      });
+  }
 }
+
+function findHighValueTarget(world: GameWorld, myCompanyId: number): { eid: number; value: number } | null {
+  const buildingQuery = defineQuery([Building, Company, Inventory]);
+  const candidates = buildingQuery(world.ecsWorld).filter(eid => Company.companyId[eid] !== myCompanyId);
+  
+  if (candidates.length === 0) return null;
+
+  let bestTarget = candidates[0];
+  let highestValue = -1;
+
+  for (const eid of candidates) {
+      const stock = Inventory.currentAmount[eid] || 0;
+      const cap = Inventory.capacity[eid] || 1;
+      const utilization = stock / cap;
+      
+      // High utilization buildings are valuable
+      let value = utilization * 100;
+      
+      // Factories are more valuable than retail for takeovers
+      const bId = Building.buildingTypeId[eid];
+      const bData = world.dataStore.getBuilding(bId);
+      if (bData?.type === BuildingType.FACTORY) value *= 1.5;
+      
+      if (value > highestValue) {
+          highestValue = value;
+          bestTarget = eid;
+      }
+  }
+
+  return highestValue > 50 ? { eid: bestTarget, value: highestValue } : null;
+}
+

@@ -10,8 +10,8 @@
  */
 
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { Application, Container, Rectangle, Renderer, FederatedPointerEvent } from 'pixi.js'
-import { GameWorld, createBuilding } from '../../core/ecs/world'
+import { Application, Container, Rectangle, Renderer, FederatedPointerEvent, ColorMatrixFilter } from 'pixi.js'
+import { GameWorld, createBuilding, WeatherType } from '../../core/ecs/world'
 import { RenderingSystem } from '../systems/RenderingSystem'
 import { CameraController } from '../CameraController'
 import { TextureManager } from '../TextureManager'
@@ -80,6 +80,7 @@ export function useIsometricRenderer(
   const cameraRef = useRef<CameraController | null>(null)
   const animationFrameRef = useRef<number | null>(null)
   const blueprintEntityRef = useRef<number | null>(null)
+  const weatherFilterRef = useRef<ColorMatrixFilter | null>(null)
   
   // Refs for callbacks to avoid stale closures in PixiJS event handlers
   const createBuildingAtRef = useRef<((x: number, y: number, typeId: number) => number | null) | null>(null)
@@ -252,6 +253,11 @@ export function useIsometricRenderer(
         renderingSystemRef.current = renderingSystem
         renderingSystem.initializeMap(mapWidth, mapHeight, undefined, world.seed)
 
+        // 4.5. Weather Filters
+        const weatherFilter = new ColorMatrixFilter()
+        mapContainer.filters = [weatherFilter]
+        weatherFilterRef.current = weatherFilter
+
         // 5. Camera Controller — expanded for 60×60 map
         const camera = new CameraController(
           mapContainer,
@@ -406,6 +412,33 @@ export function useIsometricRenderer(
           lastTime = currentTime
 
           camera.update(dt)
+
+          // Update Weather filter
+          if (weatherFilterRef.current && world.weather) {
+            const filter = weatherFilterRef.current
+            filter.reset()
+            switch (world.weather.type) {
+              case WeatherType.Rain:
+                filter.night(0.1, false)
+                filter.matrix[4] -= 0.05 // Slightly blue-ish
+                break
+              case WeatherType.Storm:
+                filter.night(0.3, false)
+                filter.matrix[4] -= 0.1
+                break
+              case WeatherType.Snow:
+                 filter.matrix[0] += 0.1 // Brighter reds
+                 filter.matrix[6] += 0.1 // Brighter greens
+                 filter.matrix[12]+= 0.2 // More blue/white
+                break
+              case WeatherType.Heatwave:
+                filter.brightness(1.1, false)
+                filter.matrix[0] += 0.1 // More red
+                break
+              default:
+                filter.reset()
+            }
+          }
 
           if (renderingSystemRef.current) {
             renderingSystemRef.current.update(dt)

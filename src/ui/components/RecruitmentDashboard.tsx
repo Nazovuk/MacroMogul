@@ -13,14 +13,15 @@ interface RecruitmentDashboardProps {
 }
 
 // 3 Interview Questions that map to detecting specific traits
-const INTERVIEW_QUESTIONS = [
-  { id: 'q1', text: "How do you handle a scenario where cutting corners earns an extra 10% margin?", detects: 'greed' },
-  { id: 'q2', text: "A rival company offers you double the salary tomorrow. What keeps you here?", detects: 'loyalty' },
-  { id: 'q3', text: "Your team is exhausted after a 60-hour week. The project needs 20 more hours. What do you do?", detects: 'workEthic' },
+const getInterviewQuestions = (t: any) => [
+  { id: 'q1', text: t('hq.recruitment.questions.q1'), detects: 'greed' },
+  { id: 'q2', text: t('hq.recruitment.questions.q2'), detects: 'loyalty' },
+  { id: 'q3', text: t('hq.recruitment.questions.q3'), detects: 'workEthic' },
 ];
 
 export function RecruitmentDashboard({ world, roleData, onClose, onHire }: RecruitmentDashboardProps) {
   const { t } = useTranslation();
+  const INTERVIEW_QUESTIONS = getInterviewQuestions(t);
   
   // 1) Query all available candidates for this specific role
   const candidateQuery = defineQuery([JobCandidate, CharacterTrait]);
@@ -35,9 +36,9 @@ export function RecruitmentDashboard({ world, roleData, onClose, onHire }: Recru
       
       return {
         id,
-        name: pName || "Applicant",
-        university: univ || "State University",
-        pastCompany: pastComp || "Unknown Corp",
+        name: pName || t('common.applicant', 'Applicant'),
+        university: univ || t('common.state_univ', 'State University'),
+        pastCompany: pastComp || t('common.unknown_corp', 'Unknown Corp'),
         salaryExpectation: JobCandidate.expectedSalary[id],
         mfg: JobCandidate.expertiseManufacturing[id],
         ret: JobCandidate.expertiseRetailing[id],
@@ -129,7 +130,7 @@ export function RecruitmentDashboard({ world, roleData, onClose, onHire }: Recru
         {/* LEFT PANE: Candidates List */}
         <div style={{ width: '300px', borderRight: '1px solid rgba(255,255,255,0.1)', background: 'rgba(15, 23, 42, 0.9)', display: 'flex', flexDirection: 'column' }}>
           <div className="hq-header-custom" style={{ padding: '20px' }}>
-            <h3 style={{ margin: 0 }}>Applicants: {roleData.title}</h3>
+            <h3 style={{ margin: 0 }}>{t('hq.recruitment.applicants')}: {roleData.title}</h3>
           </div>
           <div style={{ flex: 1, overflowY: 'auto', padding: '10px' }}>
             {candidates.map(c => (
@@ -150,7 +151,7 @@ export function RecruitmentDashboard({ world, roleData, onClose, onHire }: Recru
             ))}
             {candidates.length === 0 && (
               <div style={{ padding: '20px', color: '#94a3b8', textAlign: 'center', fontSize: '0.85rem' }}>
-                No applicants currently available in the global talent pool.
+                {t('hq.recruitment.no_applicants')}
               </div>
             )}
           </div>
@@ -160,7 +161,7 @@ export function RecruitmentDashboard({ world, roleData, onClose, onHire }: Recru
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: '#0f172a' }}>
           
           <div style={{ padding: '20px', borderBottom: '1px solid rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2>Candidate Dossier</h2>
+            <h2>{t('hq.recruitment.candidate_dossier')}</h2>
             <button className="premium-icon-btn close-btn" onClick={onClose}>✕</button>
           </div>
           
@@ -173,38 +174,38 @@ export function RecruitmentDashboard({ world, roleData, onClose, onHire }: Recru
                 </div>
                 <div>
                    <h2 className="ceo-name" style={{ fontSize: '1.8rem' }}>{selectedCandidate.name}</h2>
-                   <div className="ceo-title" style={{ marginTop: '4px' }}>Expected Salary: ${selectedCandidate.salaryExpectation.toLocaleString()}/mo</div>
+                   <div className="ceo-title" style={{ marginTop: '4px' }}>{t('hq.recruitment.expected_salary')}: ${selectedCandidate.salaryExpectation.toLocaleString()}/{t('finance.mo')}</div>
                    <div className="ceo-badge" style={{ marginTop: '8px', background: 'rgba(255,255,255,0.1)' }}>{selectedCandidate.university}</div>
                 </div>
               </div>
               
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                 <div className="glass-card" style={{ padding: '20px' }}>
-                   <h4 className="label-dim">EXPERTISE (Public)</h4>
+                   <h4 className="label-dim">{t('hq.recruitment.expertise_public')}</h4>
                    <div className="dossier-stats-grid" style={{ paddingTop: '10px', borderTop: 'none', gridTemplateColumns: '1fr' }}>
                       <div className="skill-box">
-                        <label>Manufacturing & Ops</label>
+                         <label>{t('hq.recruitment.skills.mfg')}</label>
                         <div className="skill-bar-bg"><div className="skill-bar-fill" style={{ width: `${selectedCandidate.mfg}%`, background: '#3b82f6' }}></div></div>
                       </div>
                       <div className="skill-box">
-                        <label>Retail & Sales</label>
+                         <label>{t('hq.recruitment.skills.ret')}</label>
                         <div className="skill-bar-bg"><div className="skill-bar-fill" style={{ width: `${selectedCandidate.ret}%`, background: '#10b981' }}></div></div>
                       </div>
                       <div className="skill-box">
-                        <label>R&D Engineering</label>
+                         <label>{t('hq.recruitment.skills.rnd')}</label>
                         <div className="skill-bar-bg"><div className="skill-bar-fill" style={{ width: `${selectedCandidate.rnd}%`, background: '#8b5cf6' }}></div></div>
                       </div>
                       <div className="skill-box">
-                        <label>Marketing & PR</label>
+                         <label>{t('hq.recruitment.skills.mkt')}</label>
                         <div className="skill-bar-bg"><div className="skill-bar-fill" style={{ width: `${selectedCandidate.mkt}%`, background: '#f59e0b' }}></div></div>
                       </div>
                    </div>
                 </div>
                 
                 <div className="glass-card" style={{ padding: '20px', background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(15, 23, 42, 0.8))', border: '1px solid rgba(139, 92, 246, 0.3)' }}>
-                   <h4 className="label-dim" style={{ color: '#c4b5fd' }}>PSYCHOLOGICAL PROFILE (Hidden)</h4>
+                   <h4 className="label-dim" style={{ color: '#c4b5fd' }}>{t('hq.recruitment.psychological_profile')}</h4>
                    <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: '16px' }}>
-                      Conduct interviews to reveal candidate traits. You have {questionsRemaining} questions remaining across all candidates.
+                      {t('hq.recruitment.interview_intro', { count: questionsRemaining })}
                    </p>
                    
                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -217,7 +218,7 @@ export function RecruitmentDashboard({ world, roleData, onClose, onHire }: Recru
                          
                          return (
                             <div key={trait} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.2)', padding: '8px 12px', borderRadius: '6px' }}>
-                               <span style={{ textTransform: 'capitalize', fontSize: '0.85rem', fontWeight: 600 }}>{trait}</span>
+                                <span style={{ textTransform: 'capitalize', fontSize: '0.85rem', fontWeight: 600 }}>{t(`hq.recruitment.traits.${trait}`)}</span>
                                <span style={{ fontWeight: 'bold', color: isRevealed ? color : '#475569', fontFamily: 'monospace' }}>
                                   {isRevealed ? val : '???'}
                                </span>
@@ -229,7 +230,7 @@ export function RecruitmentDashboard({ world, roleData, onClose, onHire }: Recru
               </div>
               
               <div className="glass-card" style={{ padding: '20px' }}>
-                 <h4 className="label-dim">INTERVIEW QUESTIONS</h4>
+                  <h4 className="label-dim">{t('hq.recruitment.interview_questions')}</h4>
                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
                     {INTERVIEW_QUESTIONS.map(q => {
                        const alreadyAsked = revealedTraits[selectedCandidate.id]?.[q.detects];
@@ -252,7 +253,7 @@ export function RecruitmentDashboard({ world, roleData, onClose, onHire }: Recru
                                 "{q.text}"
                              </div>
                              <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', color: '#64748b' }}>
-                                {alreadyAsked ? `Detection: ${q.detects} Revealed` : `Reveals: ${q.detects}`}
+                                {alreadyAsked ? `${t('common.detection')}: ${t(`hq.recruitment.traits.${q.detects}`)} ${t('common.revealed')}` : `${t('common.reveals')}: ${t(`hq.recruitment.traits.${q.detects}`)}`}
                              </div>
                           </button>
                        )
@@ -262,17 +263,17 @@ export function RecruitmentDashboard({ world, roleData, onClose, onHire }: Recru
               
               <div style={{ marginTop: 'auto', paddingTop: '20px', borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
                  <div style={{ marginRight: 'auto', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                    <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Signing Bonus Required</span>
-                    <span style={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#ef4444' }}>${(selectedCandidate.salaryExpectation * 10).toLocaleString()}</span>
+                     <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{t('hq.recruitment.signing_bonus_req')}</span>
+                     <span style={{ fontSize: '1.2rem', fontWeight: 'bold', color: '#ef4444' }}>${(selectedCandidate.salaryExpectation * 10).toLocaleString()}</span>
                  </div>
-                 <button className="btn-reject" onClick={onClose} style={{ padding: '12px 24px' }}>Cancel</button>
-                 <button className="btn-approve" onClick={offerJob} style={{ padding: '12px 24px', fontSize: '1rem' }}>Extend Offer</button>
+                  <button className="btn-reject" onClick={onClose} style={{ padding: '12px 24px' }}>{t('common.abort')}</button>
+                  <button className="btn-approve" onClick={offerJob} style={{ padding: '12px 24px', fontSize: '1rem' }}>{t('hq.recruitment.extend_offer')}</button>
               </div>
 
             </div>
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, color: '#64748b' }}>
-              Select a candidate from the pool to view their dossier.
+               {t('hq.recruitment.select_candidate')}
             </div>
           )}
           

@@ -11,8 +11,10 @@ import {
   Loan,
   CorporateBond,
   CompanyFinancials,
+  HumanResources,
 } from '../components'
 import { GameWorld } from '../world'
+import { getLegislationMultiplier } from './LegislationSystem'
 
 // Store for extended financial data (loans, bonds)
 export const companyFinancialsStore = new Map<number, CompanyFinancials>()
@@ -89,6 +91,66 @@ export const financialSystem = (world: GameWorld) => {
       // Reset direct company accumulators
       Company.currentMonthRevenue[compId] = 0
       Company.currentMonthExpenses[compId] = 0
+
+      // 3. APPLY CORPORATE TAX
+      const netIncome = Company.netIncomeLastMonth[compId] || 0
+      if (netIncome > 0) {
+        // Base tax 20% * legislation multiplier
+        const taxRate = 0.20 * getLegislationMultiplier(world, 'corporateTax')
+        const taxAmount = Math.floor(netIncome * taxRate)
+        
+        Finances.cash[compId] -= taxAmount
+        if (Company.companyId[compId] === world.playerEntityId) {
+          world.cash -= taxAmount
+        }
+
+        // Technically tax is an expense of the NEXT month or a reduction of net income,
+        // but let's just deduct it from cash for now.
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    //  HISTORICAL DATA SNAPSHOT (PLAYER ONLY)
+    // ═══════════════════════════════════════════════════════════════════════
+    const playerEntityId = world.playerEntityId;
+    if (playerEntityId) {
+      // Calculate Average Tech Level for Player
+      let totalTech = 0;
+      let techCount = 0;
+      const techMap = world.techLookup.get(playerEntityId);
+      if (techMap) {
+        techMap.forEach(level => {
+          totalTech += level;
+          techCount++;
+        });
+      }
+      const avgTech = techCount > 0 ? totalTech / techCount : 1;
+
+      // Push Snapshot
+      const snapshot: any = {
+        timestamp: `Yıl ${world.year} Ay ${world.month}`,
+        marketCap: hasComponent(world.ecsWorld, Company, playerEntityId) ? Company.marketCap[playerEntityId] : 0,
+        revenue: Company.revenueLastMonth[playerEntityId] || 0,
+        employeeCount: hasComponent(world.ecsWorld, HumanResources, playerEntityId) ? HumanResources.headcount[playerEntityId] : 0,
+        techLevel: avgTech
+      };
+      world.historicalData.push(snapshot);
+
+      // ═══════════════════════════════════════════════════════════════════════
+      //  VICTORY CHECK ($1T Market Cap)
+      // ═══════════════════════════════════════════════════════════════════════
+      const TRILLION = 1000000000000 * 100; // in cents
+      if (hasComponent(world.ecsWorld, Company, playerEntityId) && Company.marketCap[playerEntityId] >= TRILLION) {
+        // Dispatch Victory Event
+        if (typeof (window as any).pushEvent === 'function') {
+          (window as any).pushEvent({
+            type: 'victory_triggered',
+            title: 'KÜRESEL HEGEMONYA!',
+            content: 'Şirketiniz 1 Trilyon Dolar değerleme eşiğini aştı. Tarih sizi bekliyor.',
+            companyId: playerEntityId
+          });
+        }
+      }
     }
   }
 
@@ -192,6 +254,7 @@ export const financialSystem = (world: GameWorld) => {
       }
     }
   }
+
 
   // ═══════════════════════════════════════════════════════════════════════
   //  4. MONTHLY CREDIT RATING UPDATE

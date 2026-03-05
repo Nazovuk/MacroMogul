@@ -81,8 +81,26 @@ export function AcquisitionDashboard({ world, onClose }: AcquisitionDashboardPro
     ? Math.floor(valuation.fairValue * (1 + offerPremium / 100)) 
     : 0;
 
+  // Calculate ownership
+  const ownedShares = useMemo(() => {
+    if (!selectedTarget) return 0;
+    const portfolioItem = world.portfolio.find(p => p.entityId === selectedTarget);
+    return portfolioItem ? portfolioItem.shares : 0;
+  }, [world, selectedTarget, world.tick]);
+
+  const ownershipPercentage = useMemo(() => {
+    if (!selectedTarget) return 0;
+    const totalShares = Stock.sharesOutstanding[selectedTarget] || 1;
+    return (ownedShares / totalShares) * 100;
+  }, [ownedShares, selectedTarget, world.tick]);
+  
+  const isMajorityOwner = ownershipPercentage > 50;
+  
+  // Adjust cost if they already own shares
+  const finalCostToPlayer = isMajorityOwner ? Math.floor(offerPrice * (1 - (ownershipPercentage / 100))) : offerPrice;
+
   const playerCash = Finances.cash[playerCompanyId] || 0;
-  const canAfford = offerPrice <= playerCash * 2; // Allow leveraged buyout
+  const canAfford = finalCostToPlayer <= playerCash * 2; // Allow leveraged buyout
 
   const handleMakeOffer = () => {
     if (!selectedTarget || !canAfford) return;
@@ -264,8 +282,13 @@ export function AcquisitionDashboard({ world, onClose }: AcquisitionDashboardPro
                       className={`type-btn hostile ${offerType === 'hostile' ? 'active' : ''}`}
                       onClick={() => setOfferType('hostile')}
                     >
-                      ⚔️ Düşmanca
+                      {isMajorityOwner ? '⚡ Zorunlu Devralma (>%50)' : '⚔️ Düşmanca'}
                     </button>
+                  </div>
+
+                  <div className="ownership-status" style={{fontSize: '0.85rem', marginBottom: '15px', padding: '10px', background: isMajorityOwner ? 'rgba(16,185,129,0.1)' : 'rgba(255,255,255,0.05)', borderRadius: '6px', borderLeft: isMajorityOwner ? '3px solid #10b981' : '3px solid #64748b'}}>
+                    <span>Sizin Payınız: <strong>{ownershipPercentage.toFixed(1)}%</strong></span>
+                    {isMajorityOwner && <span style={{display: 'block', color: '#10b981', marginTop: '4px'}}>Düşmanca teklif ile hisselerin çoğunluk gücünü kullanarak Kurul Onayını baypas edebilirsiniz.</span>}
                   </div>
 
                   <div className="premium-slider">
@@ -291,8 +314,18 @@ export function AcquisitionDashboard({ world, onClose }: AcquisitionDashboardPro
 
                   <div className="offer-summary">
                     <div className="offer-row">
-                      <span>Teklif Fiyatı</span>
+                      <span>Teklif Fiyatı (100%)</span>
                       <span className="offer-price">{formatMoney(offerPrice)}</span>
+                    </div>
+                    {ownershipPercentage > 0 && (
+                      <div className="offer-row" style={{color: '#10b981'}}>
+                        <span>Sahip Olunan Pay {ownershipPercentage.toFixed(1)}%</span>
+                        <span>-{formatMoney(offerPrice - finalCostToPlayer)}</span>
+                      </div>
+                    )}
+                    <div className="offer-row" style={{fontWeight: 'bold', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '5px', marginTop: '5px'}}>
+                      <span>Net Ödenecek</span>
+                      <span className="offer-price">{formatMoney(finalCostToPlayer)}</span>
                     </div>
                     <div className="offer-row">
                       <span>Mevcut Nakit</span>
@@ -300,8 +333,8 @@ export function AcquisitionDashboard({ world, onClose }: AcquisitionDashboardPro
                     </div>
                     <div className="offer-row">
                       <span>Kalan Nakit (Sonrası)</span>
-                      <span style={{color: playerCash - offerPrice >= 0 ? '#10b981' : '#ef4444'}}>
-                        {formatMoney(playerCash - offerPrice)}
+                      <span style={{color: playerCash - finalCostToPlayer >= 0 ? '#10b981' : '#ef4444'}}>
+                        {formatMoney(playerCash - finalCostToPlayer)}
                       </span>
                     </div>
                   </div>
@@ -311,7 +344,7 @@ export function AcquisitionDashboard({ world, onClose }: AcquisitionDashboardPro
                     onClick={handleMakeOffer}
                     disabled={!canAfford}
                   >
-                    {!canAfford ? '❌ Yetersiz Bütçe' : offerType === 'hostile' ? '⚔️ Düşmanca Teklif Gönder' : '🤝 Dostane Teklif Gönder'}
+                    {!canAfford ? '❌ Yetersiz Bütçe' : offerType === 'hostile' && isMajorityOwner ? '⚡ Zorunlu Devralmayı Başlat' : offerType === 'hostile' ? '⚔️ Düşmanca Teklif Gönder' : '🤝 Dostane Teklif Gönder'}
                   </button>
 
                   {!canAfford && (

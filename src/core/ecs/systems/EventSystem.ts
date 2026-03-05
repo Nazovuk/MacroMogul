@@ -1,5 +1,6 @@
 import { GameWorld } from '../world'
 import i18n from '@/i18n'
+import { SCENARIOS, ScenarioDef } from '../../data/scenarios'
 
 /**
  * EventSystem — Narrative and Simulation Event Pipeline
@@ -36,7 +37,41 @@ export const eventSystem = (world: GameWorld) => {
      checkObsolescenceCrises(world)
   }
 
+  // --- 4. Process Narrative Scenarios ---
+  if (world.tick % 10 === 0 && !world.paused) {
+      for (const scenario of SCENARIOS) {
+          if (scenario.triggerCondition(world)) {
+              // Pause the game automatically when a critical scenario hits
+              world.paused = true
+              
+              // Mark it as active so it doesn't trigger repeatedly
+              if (!world.activeScenarios) world.activeScenarios = []
+              world.activeScenarios.push(scenario.id)
+              
+              // Dispatch DOM Event to open modal
+              if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent('scenario-triggered', {
+                      detail: scenario
+                  }))
+              }
+          }
+      }
+  }
+
   return world
+}
+
+export function resolveScenario(world: GameWorld, scenarioId: string, choiceId: string) {
+    const scenario = SCENARIOS.find((s: ScenarioDef) => s.id === scenarioId)
+    if (!scenario) return
+    const choice = scenario.choices.find((c: any) => c.id === choiceId)
+    if (!choice) return
+    
+    // Execute effect
+    choice.effect(world)
+    
+    // Resume game loop after choice is made
+    world.paused = false
 }
 
 function generateMonthlyMarketNews(world: GameWorld) {

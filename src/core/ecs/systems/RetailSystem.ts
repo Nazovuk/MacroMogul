@@ -2,6 +2,9 @@ import { defineQuery } from 'bitecs'
 import { Building, RetailPlot, Inventory, RetailExpertise, Company, ProductBrand, Finances, Position, CityEconomicData, MarketData } from '../components'
 import { GameWorld } from '../world'
 import { BuildingType } from '../../data/types'
+import { getWeatherRetailMultiplier } from './WeatherSystem'
+import { getLegislationMultiplier } from './LegislationSystem'
+import { getEventMultiplier } from './ScenarioSystem'
 
 /**
  * RetailSystem handles the sale of products to the local population.
@@ -131,14 +134,19 @@ export const retailSystem = (world: GameWorld) => {
       const popMult = population / 1000000 // scaled by 1M baseline
       const econMult = (purchasingPower / 70) * (sentiment / 70)
       // High unemployment = cautious consumers (0.9x at 15%, 1.0x at 6%)
-      const unemploymentDrag = Math.max(0.7, 1 - (unemployment - 6) / 90)
+      let unemploymentDrag = Math.max(0.7, 1 - (unemployment - 6) / 90)
       
+      const ubiMult = getLegislationMultiplier(world, 'ubi')
+      if (ubiMult > 1) unemploymentDrag = 1.0 // UBI completely negates unemployment demand drag
+
       // Holiday Seasonality (Q4 Boom: Nov/Dec)
       const isHolidaySeason = world.month === 11 || world.month === 12;
       const holidayBoom = isHolidaySeason ? 1.35 : 1.0;
 
-      // Macro demand wave from MacroEconomySystem + Seasonality
-      const macroDemandMult = industryDemand * unemploymentDrag * holidayBoom;
+      // Macro demand wave from MacroEconomySystem + Seasonality + World Events
+      const pandemicMult = getEventMultiplier(world, 'pandemic')    // 0.50 during pandemic
+      const crashMult = getEventMultiplier(world, 'marketCrash')    // 0.65 during crash
+      const macroDemandMult = industryDemand * unemploymentDrag * holidayBoom * pandemicMult * crashMult;
 
       // 1.5. RETAIL SHRINKAGE (Theft / Loss)
       // High unemployment increases daily theft rate
@@ -174,7 +182,8 @@ export const retailSystem = (world: GameWorld) => {
       // 3. Calculate Demand Factors
       // Base demand scaled by traffic index (0-100) and population
       const trafficMult = (RetailPlot.trafficIndex[id] || 50) / 50
-      const baseDemand = productData.baseDemand * trafficMult * popMult * econMult
+      const weatherMult = getWeatherRetailMultiplier(world.weather?.type || 0);
+      const baseDemand = productData.baseDemand * trafficMult * popMult * econMult * weatherMult
 
       // Get Brand Data for demand boost
       const companyId = Company.companyId[id]

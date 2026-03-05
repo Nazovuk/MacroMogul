@@ -21,15 +21,16 @@ const PORTRAITS = {
   'non-binary': ['/assets/executives/ceo_m_1.png', '/assets/executives/ceo_f_1.png', '/assets/executives/chro.png'],
 };
 
-const BACKGROUNDS = [
-  { id: 'mba', title: 'MBA Graduate', desc: 'Starting capital +20%. Strong financial networking.', icon: '🎓' },
-  { id: 'hacker', title: 'Self-Taught Coder', desc: 'R&D speed +15%. Can solve IT crises faster.', icon: '💻' },
-  { id: 'heir', title: 'Industrial Heir', desc: 'Starts with 1 small factory. High initial trust.', icon: '🏛️' },
-  { id: 'sales', title: 'Ex-Sales Director', desc: 'Marketing ROI +25%. Retail expansion cost -10%.', icon: '📈' }
+const getBackgrounds = (t: any) => [
+  { id: 'mba', title: t('character.backgrounds.mba.title'), desc: t('character.backgrounds.mba.desc'), icon: '🎓' },
+  { id: 'hacker', title: t('character.backgrounds.hacker.title'), desc: t('character.backgrounds.hacker.desc'), icon: '💻' },
+  { id: 'heir', title: t('character.backgrounds.heir.title'), desc: t('character.backgrounds.heir.desc'), icon: '🏛️' },
+  { id: 'sales', title: t('character.backgrounds.sales.title'), desc: t('character.backgrounds.sales.desc'), icon: '📈' }
 ];
 
 export function CharacterCreation({ onComplete, onCancel }: CharacterCreationProps) {
-  useTranslation();
+  const { t } = useTranslation();
+  const BACKGROUNDS = getBackgrounds(t);
   const [name, setName] = useState('');
   const [gender, setGender] = useState<'male' | 'female' | 'non-binary'>('male');
   const [background, setBackground] = useState(BACKGROUNDS[0].id);
@@ -46,17 +47,17 @@ export function CharacterCreation({ onComplete, onCancel }: CharacterCreationPro
     <div className="char-creation-overlay animate-fadeIn">
       <div className="char-creation-modal glass-card">
         <div className="modal-header">
-          <h2 className="animate-glow">DOSSIER CREATION</h2>
-          <p>Define your identity and starting trajectory.</p>
+          <h2 className="animate-glow">{t('character.dossier_creation')}</h2>
+          <p>{t('character.dossier_desc')}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="char-form">
           <div className="form-section">
-            <label className="label-premium">IDENTIFICATION</label>
+            <label className="label-premium">{t('character.identification')}</label>
             <input 
               type="text" 
               className="input-premium" 
-              placeholder="Enter full name..." 
+              placeholder={t('character.name_placeholder')} 
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -64,34 +65,34 @@ export function CharacterCreation({ onComplete, onCancel }: CharacterCreationPro
           </div>
 
           <div className="form-section">
-            <label className="label-premium">GENDER AFFILIATION</label>
+            <label className="label-premium">{t('character.gender_affiliation')}</label>
             <div className="gender-toggle">
               <button 
                 type="button" 
                 className={gender === 'male' ? 'active' : ''} 
                 onClick={() => setGender('male')}
               >
-                MALE
+                {t('character.male')}
               </button>
               <button 
                 type="button" 
                 className={gender === 'female' ? 'active' : ''} 
                 onClick={() => setGender('female')}
               >
-                FEMALE
+                {t('character.female')}
               </button>
               <button 
                 type="button" 
                 className={gender === 'non-binary' ? 'active' : ''} 
                 onClick={() => setGender('non-binary')}
               >
-                NB
+                {t('character.nb')}
               </button>
             </div>
           </div>
 
           <div className="form-section">
-            <label className="label-premium">BACKGROUND / PREVIOUS EXPERIENCE</label>
+            <label className="label-premium">{t('character.background_exp')}</label>
             <div className="background-grid">
               {BACKGROUNDS.map(bg => (
                 <div 
@@ -110,30 +111,30 @@ export function CharacterCreation({ onComplete, onCancel }: CharacterCreationPro
           </div>
 
           <div className="form-section">
-            <label className="label-premium">STARTING PROTOCOL</label>
+            <label className="label-premium">{t('character.starting_protocol')}</label>
             <div className="mode-selection">
               <div 
                 className={`mode-card ${mode === 'career' ? 'active' : ''}`}
                 onClick={() => setMode('career')}
               >
-                <h3>CAREER LADDER</h3>
-                <p>Start as a Junior Manager. Earn your seat at the table.</p>
-                <div className="mode-difficulty">HARD PROGRESION</div>
+                <h3>{t('character.career_ladder')}</h3>
+                <p>{t('character.career_desc')}</p>
+                <div className="mode-difficulty">{t('character.hard_progression')}</div>
               </div>
               <div 
                 className={`mode-card ${mode === 'ceo' ? 'active' : ''}`}
                 onClick={() => setMode('ceo')}
               >
-                <h3>DIRECT APPOINTMENT</h3>
-                <p>Found your company or take over as MacroMogul CEO.</p>
-                <div className="mode-difficulty">IMMEDIATE IMPACT</div>
+                <h3>{t('character.direct_appointment')}</h3>
+                <p>{t('character.ceo_desc')}</p>
+                <div className="mode-difficulty">{t('character.immediate_impact')}</div>
               </div>
             </div>
           </div>
 
           <div className="form-actions">
-            <button type="button" className="btn-cancel" onClick={onCancel}>ABORT</button>
-            <button type="submit" className="btn-start-game">INITIALIZE SEQUENCE</button>
+            <button type="button" className="btn-cancel" onClick={onCancel}>{t('character.abort')}</button>
+            <button type="submit" className="btn-start-game">{t('character.initialize')}</button>
           </div>
         </form>
       </div>

@@ -2,7 +2,10 @@ import { defineQuery } from 'bitecs'
 import { LogisticSupply, Inventory, Building, Company, Finances, Position, Strike, Executive } from '../components'
 import { GameWorld } from '../world'
 import { ProductCategory } from '../../data/types'
+import { getLegislationMultiplier } from './LegislationSystem'
 import { globalFuelPrice } from './MacroEconomySystem'
+import { getWeatherLogisticsMultiplier } from './WeatherSystem'
+import { getEventMultiplier } from './ScenarioSystem'
 
 /**
  * LogisticsSystem — Supply Chain & Distribution Engine
@@ -40,6 +43,7 @@ const calculateDistance = (sourceId: number, destId: number): number => {
 
 // AI helper: Calculate total logistics cost for supplier selection
 export const calculateLogisticsCost = (
+  world: GameWorld,
   sourceId: number,
   destId: number,
   amount: number
@@ -63,12 +67,14 @@ export const calculateLogisticsCost = (
     ? 1 + (((distance / GRID_TO_KM) - MAX_EFFICIENT_DISTANCE) / 100) 
     : 1.0
   
-  const costPerUnit = Math.max(MIN_TRANSPORT_COST, Math.floor((distance / GRID_TO_KM) * baseCostRate * fuelFactor * distanceMult * distancePenalty / 100))
+  const tariffMult = getLegislationMultiplier(world, 'importTariff')
+  const costPerUnit = Math.max(MIN_TRANSPORT_COST, Math.floor((distance / GRID_TO_KM) * baseCostRate * fuelFactor * distanceMult * distancePenalty * tariffMult / 100))
   return Math.floor(costPerUnit * amount)
 }
 
 // AI helper: Find optimal supplier considering both price and logistics
 export const findOptimalSupplier = (
+  world: GameWorld,
   productId: number,
   destId: number,
   candidateIds: number[]
@@ -86,7 +92,7 @@ export const findOptimalSupplier = (
     const basePrice = 100 
     
     // Calculate logistics cost for a standard amount (1000 units)
-    const logisticsCost = calculateLogisticsCost(sourceId, destId, 1000)
+    const logisticsCost = calculateLogisticsCost(world, sourceId, destId, 1000)
     const totalCost = (basePrice * 1000) + logisticsCost
     
     if (totalCost < lowestTotalCost) {
@@ -194,9 +200,11 @@ export const logisticsSystem = (world: GameWorld) => {
 
       // ─── Transfer Rate ───
       const transferRate = BASE_TRANSFER_RATE * Math.max(1, Math.sqrt(destSize))
-      // Supply chain shock due to strikes
+      // Supply chain shock due to strikes & Weather
       const shockModifier = destStrike === 1 || sourceStrike === 1 ? 0.5 : 1.0;
-      const toMove = Math.min(sourceStock, room, transferRate * shockModifier)
+      const weatherModifier = getWeatherLogisticsMultiplier(world.weather?.type || 0);
+
+      const toMove = Math.min(sourceStock, room, transferRate * shockModifier * weatherModifier)
 
       if (toMove <= 0) continue
 
@@ -224,7 +232,11 @@ export const logisticsSystem = (world: GameWorld) => {
       const ownerId = Company.companyId[destId]
       const cooDiscount = ownerId ? (cooDiscounts.get(ownerId) || 1.0) : 1.0;
 
-      const rawUnitCost = Math.floor(gridDistance * baseCostRate * fuelFactor * distanceMult * distancePenalty * cooDiscount * strikePenalty / 100)
+      // World Events: Pandemic +80% cost, Trade War 3x cross-city
+      const pandemicCostMult = getEventMultiplier(world, 'pandemic') < 1 ? 1.80 : 1.0
+      const tradeWarMult = (isCrossCity && getEventMultiplier(world, 'tradeWar') > 1) ? getEventMultiplier(world, 'tradeWar') : 1.0
+
+      const rawUnitCost = Math.floor(gridDistance * baseCostRate * fuelFactor * distanceMult * distancePenalty * cooDiscount * strikePenalty * pandemicCostMult * tradeWarMult / 100)
       const costPerUnit = Math.max(MIN_TRANSPORT_COST, rawUnitCost)
       const totalTransferCost = Math.floor((costPerUnit * toMove) / 100)
 
