@@ -14,10 +14,58 @@ interface IntelligenceDashboardProps {
   onClose: () => void;
 }
 
+function CovertOpCard({ ai, world, playerCash }: { ai: any, world: GameWorld, playerCash: number }) {
+  const [targetProduct, setTargetProduct] = useState<number>(1);
+  const [targetRole, setTargetRole] = useState<number>(2); // Default CTO
+  
+  const products = Array.from(world.dataStore.products.values());
+  
+  return (
+    <div className="op-card" style={{background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,0,0,0.2)', borderRadius: '8px', padding: '15px'}}>
+      <h4>{ai.name} <span style={{fontSize: '0.8rem', color: '#9ca3af'}}>({ai.threatLevel})</span></h4>
+      
+      <div className="op-actions" style={{marginTop: '15px', display: 'flex', flexDirection: 'column', gap: '10px'}}>
+        <div style={{display: 'flex', gap: '5px'}}>
+          <select value={targetProduct} onChange={e => setTargetProduct(Number(e.target.value))} style={{flex: 1, background: '#1f2937', color: 'white', border: '1px solid #374151', borderRadius: '4px', fontSize: '0.8rem'}}>
+            {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <button 
+            className="btn-danger" 
+            disabled={playerCash < 10_000_000_00}
+            onClick={() => attemptTechTheft(world, world.playerEntityId, ai.id, targetProduct)}
+            style={{width: '50%', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid #ef4444', color: '#fca5a5', padding: '6px', borderRadius: '4px', cursor: playerCash >= 10_000_000_00 ? 'pointer' : 'not-allowed', opacity: playerCash >= 10_000_000_00 ? 1 : 0.5, fontSize: '0.8rem'}}
+          >
+            🧪 Steal R&D ($10M)
+          </button>
+        </div>
+
+        <div style={{display: 'flex', gap: '5px', marginTop: '10px'}}>
+          <select value={targetRole} onChange={e => setTargetRole(Number(e.target.value))} style={{flex: 1, background: '#1f2937', color: 'white', border: '1px solid #374151', borderRadius: '4px', fontSize: '0.8rem'}}>
+            <option value={1}>COO</option>
+            <option value={2}>CTO</option>
+            <option value={3}>CMO</option>
+            <option value={4}>CFO</option>
+            <option value={5}>CHRO</option>
+          </select>
+          <button 
+            className="btn-warning"
+            disabled={playerCash < 5_000_000_00}
+            onClick={() => attemptPoaching(world, world.playerEntityId, ai.id, targetRole, 2_000_000_00)}
+            style={{width: '50%', background: 'rgba(245, 158, 11, 0.1)', border: '1px solid #f59e0b', color: '#fcd34d', padding: '6px', borderRadius: '4px', cursor: playerCash >= 5_000_000_00 ? 'pointer' : 'not-allowed', opacity: playerCash >= 5_000_000_00 ? 1 : 0.5, fontSize: '0.8rem'}}
+          >
+            👥 Poach ($5M)
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
 export function IntelligenceDashboard({ world, onClose }: IntelligenceDashboardProps) {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<'ai_profiles' | 'market_intelligence' | 'management' | 'news' | 'covert_ops'>('ai_profiles');
-
+  
   // 1. Gather AI Profiles
   const aiProfiles = useMemo(() => {
     const aiQuery = defineQuery([AIController, Company, Finances]);
@@ -373,40 +421,7 @@ export function IntelligenceDashboard({ world, onClose }: IntelligenceDashboardP
                 <div className="ops-grid" style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px', padding: '20px'}}>
                   {aiProfiles.map(ai => {
                     const playerCash = Finances.cash[world.playerEntityId] || 0;
-                    return (
-                      <div key={ai.id} className="op-card" style={{background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,0,0,0.2)', borderRadius: '8px', padding: '15px'}}>
-                        <h4>{ai.name} <span style={{fontSize: '0.8rem', color: '#9ca3af'}}>({ai.threatLevel})</span></h4>
-                        
-                        <div className="op-actions" style={{marginTop: '15px', display: 'flex', flexDirection: 'column', gap: '10px'}}>
-                          <button 
-                            className="btn-danger" 
-                            disabled={playerCash < 10_000_000_00}
-                            onClick={() => attemptTechTheft(world, world.playerEntityId, ai.id, 1)} // Assuming product ID 1 for now
-                            style={{width: '100%', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid #ef4444', color: '#fca5a5', padding: '8px', borderRadius: '4px', cursor: playerCash >= 10_000_000_00 ? 'pointer' : 'not-allowed', opacity: playerCash >= 10_000_000_00 ? 1 : 0.5}}
-                          >
-                            🧪 {t('intelligence.steal_rd')}
-                          </button>
-                          
-                          <button 
-                            className="btn-warning"
-                            disabled={playerCash < 5_000_000_00}
-                            onClick={() => attemptPoaching(world, world.playerEntityId, ai.id, 2, 2_000_000_00)} // CTO
-                            style={{width: '100%', background: 'rgba(245, 158, 11, 0.1)', border: '1px solid #f59e0b', color: '#fcd34d', padding: '8px', borderRadius: '4px', cursor: playerCash >= 5_000_000_00 ? 'pointer' : 'not-allowed', opacity: playerCash >= 5_000_000_00 ? 1 : 0.5}}
-                          >
-                            👥 {t('intelligence.poach_cto')}
-                          </button>
-
-                          <button 
-                            className="btn-warning"
-                            disabled={playerCash < 5_000_000_00}
-                            onClick={() => attemptPoaching(world, world.playerEntityId, ai.id, 3, 2_000_000_00)} // CMO
-                            style={{width: '100%', background: 'rgba(245, 158, 11, 0.1)', border: '1px solid #f59e0b', color: '#fcd34d', padding: '8px', borderRadius: '4px', cursor: playerCash >= 5_000_000_00 ? 'pointer' : 'not-allowed', opacity: playerCash >= 5_000_000_00 ? 1 : 0.5}}
-                          >
-                            👥 {t('intelligence.poach_cmo')}
-                          </button>
-                        </div>
-                      </div>
-                    )
+                    return <CovertOpCard key={ai.id} ai={ai} world={world} playerCash={playerCash} />
                   })}
                 </div>
               </div>

@@ -238,10 +238,13 @@ export const espionageSystem = (world: GameWorld) => {
     // Need cash buffer
     if (cash < TECH_STEAL_COST * 5) continue 
 
-    // Find the player or the market leader
-    const targetId = world.playerEntityId
+    // Find a valid target (any other company, including player)
+    const companyQuery = defineQuery([Company, Finances])
+    const allCompanies = companyQuery(world.ecsWorld).filter(eid => eid !== aiId && Company.companyId[eid] > 0)
     
-    // Attempt tech steal on player 5% of the time they run this loop
+    if (allCompanies.length === 0) continue
+    const targetId = allCompanies[Math.floor(Math.random() * allCompanies.length)]
+
     if (Math.random() < 0.05) {
       const pTech = world.techLookup.get(targetId)
       if (pTech) {
