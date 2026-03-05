@@ -173,9 +173,13 @@ export const financialSystem = (world: GameWorld) => {
       // Auto-calculate monthly cost from base upkeep + level scaling
       if (monthlyCost === 0 && Maintenance.baseUpkeep[id] > 0) {
         const level = Building.level[id] || 1
-        Maintenance.monthlyCost[id] = Math.floor(
-          Maintenance.baseUpkeep[id] * (1 + (level - 1) * 0.15)
-        )
+        let calculatedBase = Maintenance.baseUpkeep[id] * (1 + (level - 1) * 0.15)
+        
+        // Carbon Tax applies to maintenance
+        const carbonTaxMult = getLegislationMultiplier(world, 'carbonTax')
+        calculatedBase *= carbonTaxMult
+
+        Maintenance.monthlyCost[id] = Math.floor(calculatedBase)
       }
 
       let dailyCost = Math.floor(monthlyCost / 30)

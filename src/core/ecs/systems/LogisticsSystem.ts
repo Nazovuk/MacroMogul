@@ -236,7 +236,10 @@ export const logisticsSystem = (world: GameWorld) => {
       const pandemicCostMult = getEventMultiplier(world, 'pandemic') < 1 ? 1.80 : 1.0
       const tradeWarMult = (isCrossCity && getEventMultiplier(world, 'tradeWar') > 1) ? getEventMultiplier(world, 'tradeWar') : 1.0
 
-      const rawUnitCost = Math.floor(gridDistance * baseCostRate * fuelFactor * distanceMult * distancePenalty * cooDiscount * strikePenalty * pandemicCostMult * tradeWarMult / 100)
+      // Legislation: Import Tariff (Cross-city tariffs)
+      const tariffMult = isCrossCity ? getLegislationMultiplier(world, 'importTariff') : 1.0
+
+      const rawUnitCost = Math.floor(gridDistance * baseCostRate * fuelFactor * distanceMult * distancePenalty * cooDiscount * strikePenalty * pandemicCostMult * tradeWarMult * tariffMult / 100)
       const costPerUnit = Math.max(MIN_TRANSPORT_COST, rawUnitCost)
       const totalTransferCost = Math.floor((costPerUnit * toMove) / 100)
 

@@ -78,6 +78,7 @@ export const managementSystem = (world: GameWorld) => {
     const salary = HumanResources.salary[id]
     const benefits = HumanResources.benefits[id] || 0
     const trainingBudget = HumanResources.trainingBudget[id]
+    const minWageMult = getLegislationMultiplier(world, 'minWage')
 
     let monthlyWageBill = (salary + benefits) * headcount * legislationWageMult * ubiWageMult // UBI triples labor costs
     // Automation discount: deeper under UBI (0.55x vs 0.80x) — automation becomes critical
@@ -101,7 +102,7 @@ export const managementSystem = (world: GameWorld) => {
       }
     }
 
-    const totalCost = Math.floor((monthlyWageBill + trainingBudget) * directiveCostMult)
+      const totalCost = Math.floor((monthlyWageBill * minWageMult + trainingBudget) * directiveCostMult)
 
     // Deduct from Company Cash
     if (ownerId > 0 && world.tick % 30 === 0) {

@@ -6,6 +6,13 @@ Phase_10_dynamic_world_events
 
 ## Current goal
 
+### Phase 12: Legislation & Political Economy Integration (March 5, 2026)
+*   **Active Legislation Hooks:** Tied the `LegislationSystem` into the core economic engine, making bills have real mechanical impact on gameplay.
+*   **Labor Market (`ManagementSystem.ts`):** `minWage` bills now multiply total labor costs.
+*   **Corporate Taxation (`FinancialSystem.ts`):** `corporateTax` bills now apply an additional percentage penalty to net profits.
+*   **Environmental Policy (`FinancialSystem.ts` & `ProductionSystem.ts`):** `carbonTax` bills now multiply base maintenance overhead for Factory buildings.
+*   **Borders & Tariffs (`LogisticsSystem.ts`):** `importTariff` bills now multiply cross-city transport prices, penalizing inter-region supply chains.
+
 ### Phase 11: Technical Debt & TypeScript Cleanup (March 5, 2026)
 *   **Compilation Fixes:** Resolved 9 pre-existing TypeScript errors across 5 files, achieving a zero-error build.
 *   **Scope Corrections:** Fixed broken brace structures in `CompetitorSystem.ts` that were causing functions (`evaluateHostileTakeover`, `findHighValueTarget`) to be incorrectly nested inside loops, resolving `TS1128` and `TS2304` errors.
