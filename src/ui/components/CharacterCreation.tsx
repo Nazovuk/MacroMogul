@@ -34,7 +34,7 @@ export function CharacterCreation({ onComplete, onCancel }: CharacterCreationPro
   const [gender, setGender] = useState<'male' | 'female' | 'non-binary'>('male');
   const [background, setBackground] = useState(BACKGROUNDS[0].id);
   const [mode, setMode] = useState<'career' | 'ceo'>('career');
-  const [avatar, setAvatar] = useState(PORTRAITS[gender][0]);
+  const [avatar] = useState(PORTRAITS[gender][0]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
