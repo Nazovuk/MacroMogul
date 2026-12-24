@@ -62,12 +62,6 @@ else
 fi
 
 echo
-echo "6) Checking .antigravity rules existence..."
-if [ -d ".antigravity" ]; then
-  echo "OK: .antigravity folder exists."
-else
-  echo "WARNING: .antigravity folder missing."
-fi
 
 echo
 echo "======================================="
