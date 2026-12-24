@@ -40,7 +40,7 @@ This document specifies every building type, its internal 3×3 unit grid, functi
 ## 3. Asset & Visual Governance
 
 To ensure premium quality without copyright issues:
-- **AI-Generated Sprites:** All isometric assets (buildings, units) are generated using high-fidelity 4K prompts to ensure 100% ownership and unique aesthetic.
+- **Custom Isometric Sprites:** All isometric assets (buildings, units) are generated using high-fidelity 4K prompts to ensure 100% ownership and unique aesthetic.
 - **Visual Consistency:** Buildings follow a 2:1 isometric ratio (30-degree tilt) with consistent lighting from the top-right.
 
 ---

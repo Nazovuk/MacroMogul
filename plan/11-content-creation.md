@@ -10,7 +10,7 @@ All visual assets must follow the **"MacroMogul Gold Standard"**. We will levera
 
 ### 1.1 Generation Strategy
 - **Primary Tool:** `generate_image` (Integrated Agent Tool). We utilize his professional AI context to trigger high-fidelity generations directly.
-- **Alternative:** Manual prompting via **ChatGPT Plus (DALL-E 3)** or **Gemini Advanced** (Imagen 3) if the agent tool requires specific fine-tuning.
+- **Alternative:** Manual prompting via **external image design tools** or **external tooling Advanced** (Imagen 3) if the agent tool requires specific fine-tuning.
 - **Criteria:** 
     - Isolated on transparent/solid background.
     - Lighting: Directional from Top-Right (Sun at 45°).
@@ -44,9 +44,9 @@ The data isn't just "typed"—it is synthesized based on real-world economic ben
 
 | Category | Tool / Utility | Purpose |
 |----------|----------------|---------|
-| **Image Generation** | Agent `generate_image` / ChatGPT Pro / Gemini Pro | Sprites, icons, backgrounds (No additional cost) |
+| **Image Generation** | asset pipeline / external image design tools | Sprites, icons, backgrounds (No additional cost) |
 | **Image Post-Processing** | Sharp / Jimp (Node.js libraries) | Automatic background removal & texture atlasing (Free/Local) |
-| **Data Generation** | Gemini Pro / GPT-4 (via Pro Subs) | Synthesizing hundreds of product tags, descriptions, and news events |
+| **Data Generation** | external tooling / GPT-4 (via Pro Subs) | Synthesizing hundreds of product tags, descriptions, and news events |
 | **Database** | Supabase (Free Tier / Post-paid) | Persistent storage of the evolved global asset library |
 
 ---

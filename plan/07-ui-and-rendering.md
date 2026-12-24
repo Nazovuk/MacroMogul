@@ -70,7 +70,7 @@ A full-screen analytical tool for production planning.
 - **Profit Estimator:** Slider-based calculator to estimate monthly profit based on expected sales volume.
 
 ### 3.5 Management Staff (Expertise UI)
-- **Executive Roster:** Grid of faces (AI-generated) of current hired executives.
+- **Executive Roster:** Grid of faces (custom illustrated) of current hired executives.
 - **Skill Meters:** 0-100 bars for Retailing, Manufacturing, R&D, etc.
 - **Training Button:** Click to spend *Knowledge Points* to upgrade a specific executive skill.
 
