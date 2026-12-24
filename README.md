@@ -1,6 +1,18 @@
 # MacroMogul
 
-Economic strategy simulation built with Vite, React, TypeScript, and PixiJS.
+Interactive economic empire simulation built with Vite, React, TypeScript, and PixiJS (`by BizneScope / Nazov Ventures`).
+
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg) ![Build: Passing](https://img.shields.io/badge/Build-Passing-brightgreen.svg)
+
+## Preview
+
+![MacroMogul main menu](./docs/screenshots/app.png)
+
+## Overview
+
+- Renders a dark WebGL-backed simulation menu and canvas with PixiJS.
+- Supports bilingual (`EN` / `TR`) interface controls and client-side save/load workflows.
+- Runs entirely in the browser with no shared backend or API keys required.
 
 ## Architecture
 
@@ -11,24 +23,16 @@ flowchart LR
   Sim --> State["Client-Side Scenario State"]
 ```
 
-## Local Development
+## Quick Start
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Build & Test
+Build and tests:
 
 ```bash
 npm run build
 npm test
 ```
-
-## Self-Hosting / Configuration
-
-No shared backend or API keys are required for local simulation builds.
-
-## License
-
-MIT — see [LICENSE](./LICENSE).
